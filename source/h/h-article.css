@@ -147,6 +147,35 @@ body:not(:has(.aurora-page)) {
   }
 }
 
+/*
+  时间线字比截图密。桌面铺满正文栏，不再收进 44rem，
+  窄屏仍由 picture 的 640px 源换成竖排图。不改描边。
+*/
+#article-container > picture.ai-timeline,
+#article-container > p > picture.ai-timeline {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto 12px;
+}
+
+#article-container > picture.ai-timeline img,
+#article-container > p > picture.ai-timeline img {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 0;
+}
+
+/* Butterfly 不把 description 画在标题下，导语留在正文开头。 */
+#article-container > .post-deck {
+  margin: 0 0 1.45em;
+  color: #6b635c;
+  font-size: 1.08em;
+  font-weight: 500;
+  line-height: 1.65;
+}
+
 .card-widget .author-info-name {
   color: #2b2724;
   letter-spacing: -.02em;
