@@ -368,3 +368,54 @@ html[data-theme="dark"] #loading-box .spinner-box .loading-word {
     opacity: 0;
   }
 }
+
+/* 文章页右侧目录「当前项」：浅橙底 + 深橙字 + 左侧深橙竖线滑动 */
+#aside-content #card-toc .toc-content {
+  position: relative;
+}
+
+#aside-content #card-toc .toc-content .toc-link {
+  transition: color .24s ease, background-color .24s ease;
+}
+
+#aside-content #card-toc .toc-content .toc-link:hover {
+  color: #9a3d0a;
+}
+
+#aside-content #card-toc .toc-content .toc-link.active {
+  background: rgba(184, 79, 18, .09);
+  color: #9a3d0a;
+  font-weight: 600;
+}
+
+#aside-content #card-toc .toc-content .toc-glide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* 主题给 .toc-content 的直接子元素加了 margin: 0 20px !important，这里要盖掉，否则竖线会被推到序号上 */
+  margin: 0 !important;
+  width: 3px;
+  height: 0;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #d4782e, #b84f12);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition:
+    transform .42s cubic-bezier(.22, .8, .26, 1),
+    height .42s cubic-bezier(.22, .8, .26, 1),
+    opacity .24s ease;
+}
+
+/* 目录卡片还没显示出来时（例如手机上收起的目录），不做滑动，直接落到位置 */
+#aside-content #card-toc .toc-content .toc-glide.toc-glide-still {
+  transition: none;
+}
+
+/* 减少动态效果：保留新的配色，但不滑动、不过渡，当前项直接切换 */
+@media (prefers-reduced-motion: reduce) {
+  #aside-content #card-toc .toc-content .toc-link,
+  #aside-content #card-toc .toc-content .toc-glide {
+    transition: none;
+  }
+}

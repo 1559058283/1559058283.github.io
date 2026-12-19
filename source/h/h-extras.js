@@ -107,3 +107,64 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+/* ---- 文章页目录当前项的深橙竖线 ---- */
+(() => {
+  if (window.__hTocGlide) return;
+  window.__hTocGlide = true;
+
+  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function init() {
+    const card = document.getElementById('card-toc');
+    const box = card && card.querySelector('.toc-content');
+    if (!box || box.querySelector('.toc-glide')) return;
+
+    const bar = document.createElement('i');
+    bar.className = 'toc-glide';
+    bar.setAttribute('aria-hidden', 'true');
+    box.appendChild(bar);
+
+    let last = null;
+    const place = (instant) => {
+      const a = box.querySelector('.toc-link.active');
+      const visible = box.getClientRects().length > 0 && box.offsetHeight > 0;
+      if (!a || !visible) {
+        bar.style.opacity = '0';
+        last = null;
+        return;
+      }
+      const br = box.getBoundingClientRect();
+      const ar = a.getBoundingClientRect();
+      const x = ar.left - br.left + box.scrollLeft + 1;
+      const y = ar.top - br.top + box.scrollTop + 3;
+      const h = Math.max(0, ar.height - 6);
+      const still = instant || last === null || reduceMQ.matches;
+      bar.classList.toggle('toc-glide-still', still);
+      bar.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      bar.style.height = h.toFixed(1) + 'px';
+      bar.style.opacity = '1';
+      if (still) { void bar.offsetHeight; bar.classList.remove('toc-glide-still'); }
+      last = a;
+    };
+
+    let queued = false;
+    const schedule = (instant) => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; place(instant); });
+    };
+
+    new MutationObserver(() => schedule(false))
+      .observe(box, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => schedule(true))
+      .observe(card, { attributes: true, attributeFilter: ['class', 'style'] });
+    box.addEventListener('scroll', () => schedule(true), { passive: true });
+    window.addEventListener('resize', () => schedule(true));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => schedule(true));
+    schedule(true);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
