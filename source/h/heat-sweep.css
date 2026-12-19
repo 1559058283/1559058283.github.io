@@ -1,0 +1,21 @@
+/* 写作活跃热力图进场：格子按周从左到右一段段铺开，有文章的日子随后以深橙轻轻落定。
+   只借「分段画出 / 分层立起」的节奏，不改数据与配色。 */
+@media (prefers-reduced-motion: no-preference) {
+  .heat-strip.hs-armed:not(.hs-run) .heat-cell { opacity: 0; }
+  .heat-strip.hs-run .heat-cell {
+    animation: hs-rise .42s cubic-bezier(.22,.8,.26,1) backwards;
+    animation-delay: calc(var(--w, 0) * 18ms);
+  }
+  .heat-strip.hs-run .heat-cell.has {
+    animation: hs-land .62s cubic-bezier(.22,.8,.26,1) backwards;
+    animation-delay: calc(var(--w, 0) * 18ms + 260ms);
+  }
+}
+@keyframes hs-rise {
+  from { opacity: 0; transform: translateY(5px) scale(.55); }
+}
+@keyframes hs-land {
+  0%   { opacity: 0; transform: translateY(6px) scale(.4); }
+  60%  { opacity: 1; transform: translateY(-1px) scale(1.22); }
+  100% { opacity: 1; transform: none; }
+}

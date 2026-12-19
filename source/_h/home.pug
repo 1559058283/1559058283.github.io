@@ -34,6 +34,7 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
     link(rel="stylesheet" href=url_for("/h/h-site.css"))
     if theme.inject && theme.inject.head
       != injectHtml(theme.inject.head)
+    link(rel="stylesheet" href=url_for("/h/heat-sweep.css"))
     noscript
       style.
         .rv,.ci,.rv-stagger{opacity:1!important;transform:none!important;filter:none!important}
@@ -351,3 +352,4 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
       script(async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js")
     if theme.inject && theme.inject.bottom
       != injectHtml(theme.inject.bottom)
+    script(src=url_for("/h/heat-sweep.js"))
