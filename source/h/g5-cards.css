@@ -79,8 +79,12 @@
   background:var(--gl3);
   -webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);
   transition:transform .28s cubic-bezier(.25,.8,.3,1),box-shadow .28s ease,background .3s;}
-.pcard:hover{transform:translateY(-3px);
-  box-shadow:0 2px 4px rgba(28,30,33,.05),0 22px 54px rgba(28,30,33,.13);}
+.pcard:focus-visible{outline:2px solid var(--kw);outline-offset:3px;}
+.pcard:is(:hover,:focus-visible){transform:translateY(-4px);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb,var(--kw) 34%,transparent),
+    0 4px 10px color-mix(in srgb,var(--kw) 8%,rgba(44,32,20,.08)),
+    0 20px 44px -8px color-mix(in srgb,var(--kw) 14%,rgba(44,32,20,.14));}
 /* 头条卡：跨两列 */
 .pcard.hero{grid-column:1/-1;}
 .pcard.hero .cv{height:168px;}
@@ -91,11 +95,16 @@
   display:grid;place-items:center;}
 /* 封面：半透明渐变，让背景的代码壁纸透上来一点 */
 .cv::before{content:"";position:absolute;inset:0;
-  background:var(--cvbg);opacity:.72;}
+  background:var(--cvbg);opacity:.72;transition:opacity .28s ease;}
 html[data-theme='dark'] .cv::before{opacity:.62;}
+.pcard:is(:hover,:focus-visible) .cv::before{opacity:.8;}
+html[data-theme='dark'] .pcard:is(:hover,:focus-visible) .cv::before{opacity:.72;}
 .cv .wm{position:relative;z-index:1;font-family:var(--mono);font-weight:700;
   font-size:52px;letter-spacing:-.04em;color:rgba(255,255,255,.22);
-  text-transform:uppercase;user-select:none;}
+  text-transform:uppercase;user-select:none;
+  transition:transform .36s cubic-bezier(.22,.8,.26,1),color .28s ease;}
+.pcard:is(:hover,:focus-visible) .cv .wm{transform:scale(1.045) translateY(-2px);
+  color:rgba(255,255,255,.32);}
 .pcard.hero .cv .wm{font-size:72px;}
 /* 徽章：分类 + 图标 */
 .cv .bg{position:absolute;z-index:2;left:13px;top:12px;display:flex;align-items:center;
@@ -118,14 +127,14 @@ html[data-theme='dark'] .cv::before{opacity:.62;}
 .pcard .txt{padding:15px 17px 16px;display:flex;flex-direction:column;flex:1;}
 .pcard .tt{font-size:16.5px;font-weight:600;line-height:1.5;letter-spacing:-.01em;
   transition:color .18s;}
-.pcard:hover .tt{color:var(--kw);}
+.pcard:is(:hover,:focus-visible) .tt{color:var(--kw);}
 .pcard .ex{margin-top:6px;font-size:13px;color:var(--ink2);line-height:1.75;flex:1;}
 .pcard .ft{display:flex;align-items:center;gap:12px;margin-top:13px;padding-top:11px;
   border-top:1px solid var(--ed2);font-family:var(--mono);font-size:10.5px;color:var(--ink3);}
 .pcard .ft .g{display:flex;align-items:center;gap:5px;}
 .pcard .ft .rt{margin-left:auto;color:var(--kw);font-family:var(--ui);font-size:12px;}
 .pcard .ft .rt .ar{display:inline-block;transition:transform .2s;}
-.pcard:hover .ft .rt .ar{transform:translateX(3px);}
+.pcard:is(:hover,:focus-visible) .ft .rt .ar{transform:translateX(4px);}
 
 .wall-more{display:flex;justify-content:center;margin-top:22px;}
 .wall-more a{padding:9px 24px;border-radius:999px;font-size:13.5px;color:var(--ink2);
@@ -239,4 +248,20 @@ html[data-theme='dark'] .cv::before{opacity:.62;}
   .pcard:hover{transform:none;
     box-shadow:0 1px 2px rgba(28,30,33,.04),0 14px 36px rgba(28,30,33,.08);}
   .pcard:hover .tt{color:inherit;}
+}
+
+/* ===== 卡片墙聚焦退让 ===== */
+@media (hover:hover) and (pointer:fine){
+  .wall:has(.pcard:is(:hover,:focus-visible)) .pcard:not(:hover):not(:focus-visible):not(.hide){
+    opacity:.68;
+    transform:scale(.992);
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .pcard:is(:hover,:focus-visible){transform:none;}
+  .pcard:is(:hover,:focus-visible) .cv .wm{transform:none;}
+  .pcard:is(:hover,:focus-visible) .ft .rt .ar{transform:none;}
+  .wall:has(.pcard:is(:hover,:focus-visible)) .pcard:not(:hover):not(:focus-visible):not(.hide){
+    transform:none;
+  }
 }
