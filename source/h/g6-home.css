@@ -237,3 +237,108 @@ html[data-theme='dark'] .bgt path{opacity:.19;}
   .statg{grid-template-columns:1fr 1fr;}
   .cwin .mini button{padding:4px 7px;font-size:9.5px;}
 }
+
+
+/* =====================================================================
+   2026-12-23 优化提案：首屏封面入场节奏、数据条暖影与深橙主行动层次
+   （单文件修改 source/h/g6-home.css，不与 PR #7 / #14 及 12-21/12-22 预览冲突）
+   ===================================================================== */
+@keyframes cvr-rise {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.sec-cover .ci {
+  opacity: 0;
+  animation: cvr-rise .62s cubic-bezier(.16, 1, .3, 1) both;
+}
+.sec-cover .ci.c1 { animation-delay: 0ms; }
+.sec-cover .ci.c2 { animation-delay: 70ms; }
+.sec-cover .ci.c3 { animation-delay: 140ms; }
+.sec-cover .ci.c4 { animation-delay: 210ms; }
+.sec-cover .ci.c5 { animation-delay: 290ms; }
+
+/* 首屏四格数据条：暖色双层投影 + 悬停 2px 深橙底线 */
+.cv-stats {
+  border-color: color-mix(in srgb, var(--art-orange-deep, #b84f12) 14%, var(--ed));
+  box-shadow: 0 1px 2px rgba(43, 39, 36, .04), 0 14px 34px -10px rgba(184, 79, 18, .12);
+}
+.cv-stats div {
+  position: relative;
+  transition: background .2s ease;
+}
+.cv-stats div::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--art-orange-deep, #b84f12);
+  opacity: 0;
+  transform: scaleX(.45);
+  transition: opacity .2s ease, transform .24s cubic-bezier(.16, 1, .3, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cv-stats div:hover {
+    background: color-mix(in srgb, var(--paper, #faf8f3) 86%, var(--art-orange, #e8b070) 14%);
+  }
+  .cv-stats div:hover::after {
+    opacity: .9;
+    transform: scaleX(1);
+  }
+}
+
+/* 主副 CTA 按钮：深橙主锚点 + 暖影悬停 + 触感按压回弹 */
+.cvr .acts a {
+  transition: color .2s ease, border-color .2s ease, background .2s ease,
+              box-shadow .22s ease, transform .18s cubic-bezier(.16, 1, .3, 1);
+}
+.cvr .acts a:not(.pri):hover {
+  color: var(--art-orange-deep, #b84f12);
+  border-color: color-mix(in srgb, var(--art-orange-deep, #b84f12) 45%, transparent);
+  background: color-mix(in srgb, var(--paper, #faf8f3) 90%, var(--art-orange, #e8b070) 10%);
+  box-shadow: 0 6px 16px -8px rgba(184, 79, 18, .2);
+  transform: translateY(-1.5px);
+}
+.cvr .acts a.pri {
+  background: var(--art-orange-deep, #b84f12);
+  color: #fffaf4;
+  border-color: var(--art-orange-deep, #b84f12);
+  box-shadow: 0 1px 2px rgba(43, 39, 36, .08), 0 8px 20px -6px rgba(184, 79, 18, .36);
+}
+.cvr .acts a.pri:hover {
+  background: #9a3d0a;
+  border-color: #9a3d0a;
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(43, 39, 36, .1), 0 12px 26px -6px rgba(154, 61, 10, .44);
+  transform: translateY(-1.5px);
+}
+.cvr .acts a:active {
+  transform: translateY(0) scale(.98);
+}
+
+/* 底部 SCROLL 引导线：与深橙主色呼应 */
+.cue .ln {
+  background: linear-gradient(var(--art-orange-deep, #b84f12), transparent);
+}
+
+html[data-theme='dark'] .cv-stats {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .24), 0 14px 36px -10px rgba(232, 176, 112, .14);
+}
+html[data-theme='dark'] .cvr .acts a.pri {
+  background: #c85a1c;
+  border-color: #c85a1c;
+  color: #fffaf4;
+}
+html[data-theme='dark'] .cvr .acts a.pri:hover {
+  background: #da6a2a;
+  border-color: #da6a2a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sec-cover .ci { animation: none; opacity: 1; transform: none; }
+  .cue .ln { animation: none; opacity: .75; transform: none; }
+  .cvr .acts a:hover, .cvr .acts a:active { transform: none; }
+  .cv-stats div::after { transition: opacity .15s ease; transform: scaleX(1); }
+}
