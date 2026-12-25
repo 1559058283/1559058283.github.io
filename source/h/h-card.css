@@ -1,30 +1,61 @@
 /* =====================================================================
    宝可梦式闪卡 —— 本站的签名元素
    正面 = 整张成品卡面图（.full-art .pk-full）+ 虹彩/细闪/高光
-   背面 = AboutMe.java 代码窗口
+   背面 = AboutMe 代码窗口
    ===================================================================== */
 
 /* ===== 翻面容器 ===== */
 .flip{position:relative;perspective:1600px;min-height:0;}
 .flip-in{position:relative;width:100%;height:100%;
-  transition:transform .72s cubic-bezier(.3,.85,.25,1);
+  transition:transform .68s cubic-bezier(.22,1,.36,1);
   transform-style:preserve-3d;}
+.flip:hover .flip-in,.flip.back .flip-in{will-change:transform;}
 .flip.back .flip-in{transform:rotateY(180deg);}
 .flip-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;}
 .flip-face.front{position:relative;z-index:1;}
 .flip-face.rear{position:absolute;inset:0;transform:rotateY(180deg);z-index:0;}
 
-/* 翻面按钮：在 .flip-in 外，始终可点 */
+/* 翻面按钮：在 .flip-in 外，始终可点；暖奶油磨砂底 + 深橙悬停/激活与按压回弹 */
 .flip-btn{position:absolute;right:11px;bottom:11px;z-index:40;
   display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
-  cursor:pointer;font-family:var(--ui);font-size:12px;color:var(--ink2);
-  background:var(--gl2);border:1px solid var(--ed);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-  box-shadow:0 2px 10px rgba(0,0,0,.08);
+  cursor:pointer;font-family:var(--ui);font-size:12px;font-weight:500;color:var(--ink2);
+  background:rgba(250,247,241,.86);
+  border:1px solid rgba(184,79,18,.22);
+  -webkit-backdrop-filter:blur(14px) saturate(1.25);
+  backdrop-filter:blur(14px) saturate(1.25);
+  box-shadow:0 2px 8px rgba(43,39,36,.08),0 6px 18px rgba(184,79,18,.10);
   pointer-events:auto;touch-action:manipulation;
-  transition:color .18s,border-color .18s,transform .18s;}
-.flip-btn:hover{color:var(--ink);border-color:var(--kw);transform:translateY(-1px);}
-.flip-btn .ic{font-size:11px;}
+  transition:color .2s ease,background-color .2s ease,border-color .2s ease,
+    box-shadow .24s ease,transform .22s cubic-bezier(.22,1,.36,1);}
+.flip-btn:hover{
+  color:#b84f12;
+  background:rgba(253,245,237,.95);
+  border-color:rgba(184,79,18,.44);
+  box-shadow:0 4px 12px rgba(43,39,36,.10),0 10px 24px rgba(184,79,18,.18);
+  transform:translateY(-1.5px);}
+.flip-btn:active{transform:translateY(0) scale(.95);}
+.flip-btn:focus-visible{outline:2px solid #b84f12;outline-offset:2px;}
+.flip-btn .ic{display:inline-block;font-size:11px;
+  transition:transform .42s cubic-bezier(.22,1,.36,1);}
+.flip-btn:hover .ic{transform:rotate(-135deg);}
+.flip.back .flip-btn{
+  color:#b84f12;
+  background:rgba(200,90,23,.12);
+  border-color:rgba(184,79,18,.38);}
+.flip.back .flip-btn .ic{transform:rotate(180deg);}
+.flip.back .flip-btn:hover .ic{transform:rotate(45deg);}
+
+html[data-theme='dark'] .flip-btn{
+  color:rgba(243,241,235,.82);
+  background:rgba(32,29,26,.82);
+  border-color:rgba(224,134,70,.28);
+  box-shadow:0 2px 10px rgba(0,0,0,.32),0 6px 18px rgba(200,90,23,.14);}
+html[data-theme='dark'] .flip-btn:hover,
+html[data-theme='dark'] .flip.back .flip-btn{
+  color:#f0a168;
+  background:rgba(200,90,23,.18);
+  border-color:rgba(224,134,70,.52);}
+html[data-theme='dark'] .flip-btn:focus-visible{outline-color:#f0a168;}
 
 /* ===== 卡牌本体 ===== */
 .pcard-poke{position:relative;border-radius:16px;overflow:hidden;cursor:pointer;
@@ -36,16 +67,34 @@
   box-shadow:0 2px 6px rgba(0,0,0,.14),0 20px 54px rgba(0,0,0,.22),
     inset 0 1px 0 rgba(255,255,255,.7);
   transform-style:preserve-3d;
-  transition:transform .3s cubic-bezier(.25,.8,.3,1);}
+  transition:transform .3s cubic-bezier(.22,1,.36,1),filter .34s cubic-bezier(.22,1,.36,1);}
 .pcard-poke:active{transform:scale(.99);}
+.pcard-poke:focus-visible{outline:2px solid #b84f12;outline-offset:6px;border-radius:14px;}
+html[data-theme='dark'] .pcard-poke:focus-visible{outline-color:#f0a168;}
 
 /* 整卡成品图：轮廓只来自 webp 透明通道，不套圆角裁切，也不垫阴影底板 */
 .pcard-poke.full-art{
   display:block;padding:0;background:transparent;
   aspect-ratio:835/1139;border-radius:0;overflow:visible;
   box-shadow:none;
-  filter:drop-shadow(0 12px 22px rgba(40,28,10,.18));
+  filter:drop-shadow(0 10px 18px rgba(43,39,36,.15))
+         drop-shadow(0 4px 8px rgba(184,79,18,.08));
 }
+.pcard-poke.full-art:hover,
+.pcard-poke.full-art:focus-visible{
+  filter:drop-shadow(0 12px 20px rgba(43,39,36,.17))
+         drop-shadow(0 24px 40px rgba(184,79,18,.22));
+}
+html[data-theme='dark'] .pcard-poke.full-art{
+  filter:drop-shadow(0 12px 22px rgba(0,0,0,.38))
+         drop-shadow(0 4px 10px rgba(212,118,52,.10));
+}
+html[data-theme='dark'] .pcard-poke.full-art:hover,
+html[data-theme='dark'] .pcard-poke.full-art:focus-visible{
+  filter:drop-shadow(0 14px 24px rgba(0,0,0,.46))
+         drop-shadow(0 24px 42px rgba(212,118,52,.24));
+}
+
 .pcard-poke.full-art .pk-full{
   position:relative;z-index:0;display:block;
   width:100%;height:100%;
@@ -133,5 +182,5 @@
 }
 @media (prefers-reduced-motion:reduce){
   .pcard-poke.nudge{animation:none;}
-  .flip-in{transition:none;}
+  .flip-in,.pcard-poke,.flip-btn,.flip-btn .ic{transition:none;}
 }
