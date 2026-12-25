@@ -419,3 +419,47 @@ html[data-theme="dark"] #loading-box .spinner-box .loading-word {
     transition: none;
   }
 }
+
+/* 文章正文排版细节暖色化：行内链接、行内代码、引用块、选中高亮统一到奶油底 + 深橙体系 */
+#article-container.post-content a:not(.headerlink):not(.fancybox):not([data-fancybox]):not(.btn-beautify) {
+  color: #9a3d0a;
+  text-decoration: underline;
+  text-decoration-color: rgba(184, 79, 18, .34);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+  transition: color .2s ease, text-decoration-color .2s ease;
+}
+
+#article-container.post-content a:not(.headerlink):not(.fancybox):not([data-fancybox]):not(.btn-beautify):hover {
+  color: #b84f12;
+  text-decoration-color: #b84f12;
+}
+
+#article-container.post-content :not(pre) > code {
+  background: rgba(184, 79, 18, .08);
+  color: #8c3809;
+  border: 1px solid rgba(184, 79, 18, .15);
+  padding: 1.5px 6px;
+  border-radius: 5px;
+  font-size: .88em;
+}
+
+#article-container.post-content blockquote {
+  margin: 0 0 20px;
+  padding: 12px 18px;
+  border-left: 3px solid #b84f12;
+  background: rgba(184, 79, 18, .055);
+  color: #544b44;
+  border-radius: 0 8px 8px 0;
+}
+
+#article-container.post-content ::selection {
+  background: rgba(184, 79, 18, .16);
+  color: #2b2724;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #article-container.post-content a:not(.headerlink):not(.fancybox):not([data-fancybox]):not(.btn-beautify) {
+    transition: none;
+  }
+}
