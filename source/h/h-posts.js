@@ -6,6 +6,7 @@
 (() => {
   const wall = document.getElementById('wall');
   if (!wall) return;
+  const cats = document.querySelector('.cats');
   const btns = document.querySelectorAll('.cats button');
   const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
   const more = document.querySelector('.wall-more');
@@ -18,6 +19,18 @@
     .wall.pf-anim .pcard,.wall.pf-anim .pcard:hover{transition:none!important;}
     .wall .pcard.pf-leave{position:absolute;margin:0;pointer-events:none;z-index:1;}
     .wall-more.pf-anim,.footer-band.pf-anim{transition:none!important;}
+    .cats.has-pill{position:relative;}
+    .cats.has-pill button{position:relative;z-index:1;transition:color .22s ease,border-color .22s ease,background .22s ease;}
+    .cats.has-pill button[aria-pressed="true"]{background:transparent;border-color:transparent;color:#fff;}
+    .cats.has-pill button[aria-pressed="true"] .n{opacity:.85;}
+    .cats-pill{position:absolute;top:0;left:0;z-index:0;pointer-events:none;border-radius:999px;
+      background:var(--kw);
+      box-shadow:0 2px 8px color-mix(in srgb,var(--kw) 30%,transparent),
+        0 8px 20px -4px color-mix(in srgb,var(--kw) 24%,transparent);
+      will-change:transform,width,height;}
+    .cats-pill.ready{transition:transform .34s cubic-bezier(.22,.85,.28,1),
+      width .34s cubic-bezier(.22,.85,.28,1),height .34s cubic-bezier(.22,.85,.28,1);}
+    @media (prefers-reduced-motion:reduce){.cats-pill.ready{transition:none;}}
   `;
   document.head.appendChild(st);
 
@@ -28,6 +41,36 @@
   let running = [];   // 进行中的动画
   let ghosts = [];    // 正在淡出的离开卡片
   let pendingOff = null;
+
+  // 分类条滑动深橙胶囊：选中项切换时胶囊沿按钮平滑滑过去，和下方卡片 FLIP 节奏呼应
+  let pill = null;
+  function movePill(btn, instant) {
+    if (!pill || !btn) return;
+    if (instant) pill.classList.remove('ready');
+    pill.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
+    pill.style.width = btn.offsetWidth + 'px';
+    pill.style.height = btn.offsetHeight + 'px';
+    if (instant) {
+      void pill.offsetWidth;
+      requestAnimationFrame(() => pill && pill.classList.add('ready'));
+    }
+  }
+  if (cats && btns.length) {
+    pill = document.createElement('span');
+    pill.className = 'cats-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    cats.prepend(pill);
+    cats.classList.add('has-pill');
+    const activeBtn = () => cats.querySelector('button[aria-pressed="true"]') || btns[0];
+    movePill(activeBtn(), true);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => movePill(activeBtn(), true)).observe(cats);
+    }
+    window.addEventListener('resize', () => movePill(activeBtn(), true), { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => movePill(activeBtn(), true));
+    }
+  }
 
   const clearInline = el => { ['position','left','top','width','height','margin','opacity','transform','zIndex'].forEach(k => { el.style[k] = ''; }); };
 
@@ -45,7 +88,11 @@
   }
 
   function legacy(k) {
-    btns.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.c === k)));
+    btns.forEach(x => {
+      const on = x.dataset.c === k;
+      x.setAttribute('aria-pressed', String(on));
+      if (on) movePill(x, reduceMQ.matches);
+    });
     cards().forEach(card => {
       const show = k === 'all' || ids(card).includes(k);
       if (show) {
@@ -71,7 +118,11 @@
       first.set(c, { left: r.left - wr0.left, top: r.top - wr0.top, width: r.width, height: r.height, shown: inFlow(c) });
     });
 
-    btns.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.c === k)));
+    btns.forEach(x => {
+      const on = x.dataset.c === k;
+      x.setAttribute('aria-pressed', String(on));
+      if (on) movePill(x, false);
+    });
 
     const leave = [], stay = [], enter = [];
     cards().forEach(c => {
