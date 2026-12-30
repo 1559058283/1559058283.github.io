@@ -27,14 +27,25 @@ document.addEventListener('DOMContentLoaded', () => {
     open: () => {
       btf.overflowPaddingR.add()
       btf.animateIn(document.getElementById('menu-mask'), 'to_show 0.5s')
-      document.getElementById('sidebar-menus').classList.add('open')
-      mobileSidebarOpen = true
+      sidebarFn.setOpen(true)
     },
     close: () => {
       btf.overflowPaddingR.remove()
       btf.animateOut(document.getElementById('menu-mask'), 'to_hide 0.5s')
-      document.getElementById('sidebar-menus').classList.remove('open')
-      mobileSidebarOpen = false
+      sidebarFn.setOpen(false)
+    },
+    setOpen: open => {
+      mobileSidebarOpen = open
+      const panel = document.getElementById('sidebar-menus')
+      const toggle = document.getElementById('toggle-menu')
+      panel.classList.toggle('open', open)
+      panel.inert = !open
+      toggle.setAttribute('aria-expanded', String(open))
+      document.getElementById('body-wrap').inert = open
+      const tools = document.getElementById('rightside')
+      if (tools) tools.inert = open
+      const target = open ? document.getElementById('menu-close') : toggle
+      target.focus({ preventScroll: true })
     }
   }
 
@@ -70,8 +81,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!((isShowTool || highlightHeightLimit) && $figureHighlight.length)) return
 
     const highlightShrinkClass = isHighlightShrink === true ? 'closed' : ''
-    const highlightShrinkEle = isHighlightShrink !== undefined ? '<i class="fas fa-angle-down expand"></i>' : ''
-    const highlightCopyEle = highlightCopy ? '<i class="fas fa-paste copy-button"></i>' : ''
+    const highlightShrinkEle = isHighlightShrink !== undefined ? `<button type="button" class="expand" aria-label="代码内容" aria-expanded="${!isHighlightShrink}"></button>` : ''
+    const highlightCopyEle = highlightCopy ? '<button type="button" class="copy-button" aria-label="复制代码">复制</button>' : ''
     const highlightMacStyleEle = '<div class="macStyle"><div class="mac-close"></div><div class="mac-minimize"></div><div class="mac-maximize"></div></div>'
     const highlightFullpageEle = highlightFullpage ? '<i class="fa-solid fa-up-right-and-down-left-from-center fullpage-button"></i>' : ''
 
@@ -81,6 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         const newEle = document.createElement('div')
         newEle.className = 'copy-notice'
+        newEle.setAttribute('role', 'status')
         newEle.textContent = text
         document.body.appendChild(newEle)
 
@@ -135,15 +147,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // click events
     const highlightCopyFn = (ele, clickEle) => {
       const $buttonParent = ele.parentNode
-      $buttonParent.classList.add('copy-true')
       const preCodeSelector = isNotHighlightJs ? 'pre code' : 'table .code pre'
       const codeElement = $buttonParent.querySelector(preCodeSelector)
       if (!codeElement) return
+      $buttonParent.classList.add('copy-true')
       copy(codeElement.innerText, clickEle)
       $buttonParent.classList.remove('copy-true')
     }
 
-    const highlightShrinkFn = ele => ele.classList.toggle('closed')
+    const highlightShrinkFn = ele => {
+      const closed = ele.classList.toggle('closed')
+      ele.querySelector('.expand').setAttribute('aria-expanded', !closed)
+    }
 
     const codeFullpage = (item, clickEle) => {
       const wrapEle = item.closest('figure.highlight')
@@ -437,9 +452,10 @@ document.addEventListener('DOMContentLoaded', () => {
   /**
    * 滾動處理
    */
+  const toolbarThreshold = 56
   const scrollFn = () => {
     const $rightside = document.getElementById('rightside')
-    const innerHeight = window.innerHeight + 56
+    const innerHeight = window.innerHeight + toolbarThreshold
     let initTop = 0
     const $header = document.getElementById('page-header')
     const isChatBtn = typeof chatBtn !== 'undefined'
@@ -447,7 +463,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 檢查文檔高度是否小於視窗高度
     const checkDocumentHeight = () => {
-      if (document.body.scrollHeight <= innerHeight) {
+      if (!pageTheme && document.body.scrollHeight <= innerHeight) {
         $rightside.classList.add('rightside-show')
         return true
       }
@@ -468,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const scrollTask = btf.throttle(() => {
       const currentTop = window.scrollY || document.documentElement.scrollTop
       const isDown = scrollDirection(currentTop)
-      if (currentTop > 56) {
+      if (currentTop > toolbarThreshold) {
         if (flag === '') {
           $header.classList.add('nav-fixed')
           $rightside.classList.add('rightside-show')
@@ -521,32 +537,51 @@ document.addEventListener('DOMContentLoaded', () => {
       $tocPercentage = $cardTocLayout.querySelector('.toc-percentage')
       isExpand = $cardToc.classList.contains('is-expand')
 
-      // toc元素點擊
-      const tocItemClickFn = e => {
+      autoScrollToc = item => {
+        if (!item || !$cardToc.clientHeight) return
+        const offset = item.getBoundingClientRect().top - $cardToc.getBoundingClientRect().top
+        $cardToc.scrollTop += offset - ($cardToc.clientHeight - item.offsetHeight) / 2
+      }
+
+      // Use the same links in the desktop sidebar and the mobile modal.
+      const sheet = document.createElement('dialog')
+      const trigger = document.getElementById('mobile-toc-button')
+      const mobile = matchMedia('(max-width: 900px)')
+      sheet.id = 'toc-sheet'
+      sheet.setAttribute('aria-label', '文章目录')
+      $cardTocLayout.before(sheet)
+      const mount = () => {
+        if (sheet.open) sheet.close()
+        if (mobile.matches) sheet.append($cardTocLayout)
+        else sheet.after($cardTocLayout)
+      }
+      mount()
+      btf.addEventListenerPjax(mobile, 'change', mount)
+      trigger?.addEventListener('click', () => {
+        sheet.showModal()
+        trigger.setAttribute('aria-expanded', 'true')
+        autoScrollToc($cardToc.querySelector('.toc-link.active'))
+      })
+      sheet.addEventListener('close', () => trigger?.setAttribute('aria-expanded', 'false'))
+      sheet.addEventListener('click', e => {
+        if (e.target === sheet || e.target.id === 'toc-close') sheet.close()
+      })
+
+      btf.addEventListenerPjax($cardToc, 'click', e => {
         const target = e.target.closest('.toc-link')
-        if (!target) return
+        if (!target || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+        const heading = document.getElementById(decodeURIComponent(target.hash.slice(1)))
+        if (!heading) return
 
         e.preventDefault()
-        btf.scrollToDest(btf.getEleTop(document.getElementById(decodeURI(target.getAttribute('href')).replace('#', ''))), 300)
-        if (window.innerWidth < 900) {
-          $cardTocLayout.classList.remove('open')
-        }
-      }
-
-      btf.addEventListenerPjax($cardToc, 'click', tocItemClickFn)
-
-      autoScrollToc = item => {
-        const sidebarHeight = $cardToc.clientHeight
-        const itemOffsetTop = item.offsetTop
-        const itemHeight = item.clientHeight
-        const scrollTop = $cardToc.scrollTop
-        const offset = itemOffsetTop - scrollTop
-        const middlePosition = (sidebarHeight - itemHeight) / 2
-
-        if (offset !== middlePosition) {
-          $cardToc.scrollTop = scrollTop + (offset - middlePosition)
-        }
-      }
+        if (sheet.open) sheet.close()
+        if (location.hash !== target.hash) history.pushState(history.state, '', target.hash)
+        const dest = heading.matches('.repeats-title #article-container > h1:first-child')
+          ? document.querySelector('#post-info .post-title') : heading
+        dest.tabIndex = -1
+        dest.focus({ preventScroll: true })
+        dest.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+      })
 
       // 處理 hexo-blog-encrypt 事件
       $cardToc.style.display = 'block'
@@ -556,34 +591,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const $articleList = $article.querySelectorAll('h1,h2,h3,h4,h5,h6')
     let detectItem = ''
 
-    // Optimization: Cache header positions
-    let headerList = []
-    const updateHeaderPositions = () => {
-      headerList = Array.from($articleList).map(ele => ({
-        ele,
-        top: btf.getEleTop(ele),
-        id: ele.id
-      }))
-    }
-
-    updateHeaderPositions()
-    btf.addEventListenerPjax(window, 'resize', btf.throttle(updateHeaderPositions, 200))
-
-    const findHeadPosition = top => {
-      if (top === 0) return false
-
-      let currentId = ''
-      let currentIndex = ''
-
-      for (let i = 0; i < headerList.length; i++) {
-        const item = headerList[i]
-        if (top > item.top - 80) {
-          currentId = item.id ? '#' + encodeURI(item.id) : ''
-          currentIndex = i
-        } else {
-          break
-        }
+    // Images and folding code can move a heading without a window resize.
+    const findHeadPosition = () => {
+      let currentIndex = -1
+      for (const heading of $articleList) {
+        if (heading.getBoundingClientRect().top > 80) break
+        currentIndex++
       }
+      const id = $articleList[currentIndex]?.id
+      const currentId = id ? '#' + encodeURI(id) : ''
 
       if (detectItem === currentIndex) return
 
@@ -594,8 +610,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (isToc) {
         $cardToc.querySelectorAll('.active').forEach(i => i.classList.remove('active'))
 
-        if (currentId) {
-          const currentActive = $tocLink[currentIndex]
+        $cardToc.querySelector('[aria-current]')?.removeAttribute('aria-current')
+        const currentActive = $tocLink[currentIndex]
+        if (currentActive) {
+          currentActive.setAttribute('aria-current', 'location')
           currentActive.classList.add('active')
 
           setTimeout(() => autoScrollToc(currentActive), 0)
@@ -617,9 +635,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (isToc && GLOBAL_CONFIG.percent.toc) {
         $tocPercentage.textContent = btf.getScrollPercent(currentTop, $article)
       }
-      findHeadPosition(currentTop)
+      findHeadPosition()
     }, 100)
 
+    const observer = new ResizeObserver(tocScrollFn)
+    observer.observe($article)
+    btf.addGlobalFn('pjaxSendOnce', () => observer.disconnect())
     btf.addEventListenerPjax(window, 'scroll', tocScrollFn, { passive: true })
   }
 
@@ -648,18 +669,45 @@ document.addEventListener('DOMContentLoaded', () => {
       const $body = document.body
       const newEle = document.createElement('button')
 
+      const setReadMode = enabled => {
+        // Anchor the current text, even after scrolling in reading mode. Code toolbars disappear.
+        const line = 96 // Inside a heading reached via the 72px scroll margin.
+        const blocks = document.querySelectorAll('#article-container > *')
+        const block = Array.from(blocks).find(el => {
+          const rect = el.getBoundingClientRect()
+          return rect.height && rect.bottom > line && rect.top < innerHeight
+        })
+        // A folded code table vanishes on exit. Keep its disclosure button in view instead.
+        const folded = block?.querySelector(':scope > .highlight-tools.closed')
+        const anchor = folded ? block : block?.querySelector(':scope > .highlight-tools ~ table') || block
+        const before = window.scrollY > toolbarThreshold ? anchor?.getBoundingClientRect() : null
+        $body.classList.toggle('read-mode', enabled)
+        if (!before) return
+        const after = anchor.getBoundingClientRect()
+        const fraction = Math.max(0, (line - before.top) / before.height)
+        const top = folded ? Math.max(72, before.top) : before.top - fraction * (after.height - before.height)
+        window.scrollBy({ top: after.top - top, behavior: 'instant' })
+      }
+
       const exitReadMode = () => {
-        $body.classList.remove('read-mode')
+        setReadMode(false)
+        const target = window.scrollY > toolbarThreshold
+          ? document.getElementById('readmode') : document.querySelector('#post-info .post-title')
+        if (target?.tagName === 'H1') target.tabIndex = -1
+        target?.focus({ preventScroll: true })
         newEle.remove()
         newEle.removeEventListener('click', exitReadMode)
       }
 
-      $body.classList.add('read-mode')
+      setReadMode(true)
       newEle.type = 'button'
       newEle.className = 'exit-readmode'
-      newEle.innerHTML = '<i class="fas fa-sign-out-alt"></i>'
+      newEle.setAttribute('aria-label', '退出阅读模式')
+      newEle.title = '退出阅读模式'
+      newEle.innerHTML = '<svg class="reader-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m5 5 14 14M19 5 5 19"/></svg>'
       newEle.addEventListener('click', exitReadMode)
       $body.appendChild(newEle)
+      newEle.focus({ preventScroll: true })
     },
     darkmode: () => { // switch between light and dark mode
       const willChangeMode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
@@ -682,33 +730,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 300)
       }
 
-      hideLayout.classList.toggle('show')
+      const expanded = hideLayout.classList.toggle('show')
+      const toggle = document.getElementById('rightside-config')
+      toggle.setAttribute('aria-expanded', expanded)
+      if (expanded) hideLayout.querySelector('button')?.focus({ preventScroll: true })
     },
     'go-up': () => { // Back to top
-      btf.scrollToDest(0, 500)
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
     },
     'hide-aside-btn': () => { // Hide aside
       const $htmlDom = document.documentElement.classList
       const saveStatus = $htmlDom.contains('hide-aside') ? 'show' : 'hide'
       btf.saveToLocal.set('aside-status', saveStatus, 2)
       $htmlDom.toggle('hide-aside')
-    },
-    'mobile-toc-button': (p, item) => { // Show mobile toc
-      const tocEle = document.getElementById('card-toc')
-      tocEle.style.transition = 'transform 0.3s ease-in-out'
-
-      const tocEleHeight = tocEle.clientHeight
-      const btData = item.getBoundingClientRect()
-
-      const tocEleBottom = window.innerHeight - btData.bottom - 30
-      if (tocEleHeight > tocEleBottom) {
-        tocEle.style.transformOrigin = `right ${tocEleHeight - tocEleBottom - btData.height / 2}px`
-      }
-
-      tocEle.classList.toggle('open')
-      tocEle.addEventListener('transitionend', () => {
-        tocEle.style.cssText = ''
-      }, { once: true })
     },
     'chat-btn': () => { // Show chat
       window.chatBtnFn()
@@ -718,8 +752,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  document.getElementById('rightside').addEventListener('click', e => {
-    const $target = e.target.closest('[id]')
+  const pageTheme = document.getElementById('page-theme')
+  pageTheme?.addEventListener('click', rightSideFn.darkmode)
+  const tools = document.getElementById('rightside')
+  tools.addEventListener('keydown', e => {
+    const toggle = tools.querySelector('#rightside-config[aria-expanded="true"]')
+    if (e.key === 'Escape' && toggle) {
+      toggle.click()
+      toggle.focus({ preventScroll: true })
+    }
+  })
+  tools.addEventListener('click', e => {
+    const $target = e.target.closest('button[id], a[id]')
     if ($target && rightSideFn[$target.id]) {
       rightSideFn[$target.id](e.currentTarget, $target)
     }
@@ -746,7 +790,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const openMobileMenu = () => {
     const toggleMenu = document.getElementById('toggle-menu')
     if (!toggleMenu) return
-    btf.addEventListenerPjax(toggleMenu, 'click', () => { sidebarFn.open() })
+    btf.addEventListenerPjax(toggleMenu, 'click', sidebarFn.open)
+    const panel = document.getElementById('sidebar-menus')
+    const close = document.getElementById('menu-close')
+    btf.addEventListenerPjax(close, 'click', sidebarFn.close)
+    btf.addEventListenerPjax(panel, 'keydown', e => {
+      if (e.key === 'Escape') sidebarFn.close()
+      if (e.key !== 'Tab') return
+      const links = [...panel.querySelectorAll('a[href]')].filter(a => a.offsetWidth)
+      const last = links[links.length - 1] || close
+      if (e.target === (e.shiftKey ? close : last)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : close).focus()
+      }
+    })
   }
 
   /**
@@ -801,10 +858,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const $table = document.querySelectorAll('#article-container table')
     if (!$table.length) return
 
-    $table.forEach(item => {
-      if (!item.closest('.highlight')) {
-        btf.wrap(item, 'div', { class: 'table-wrap' })
+    const observer = new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        if (target.scrollWidth > target.clientWidth) target.tabIndex = 0
+        else target.removeAttribute('tabindex')
       }
+    })
+    btf.addGlobalFn('pjaxSendOnce', () => observer.disconnect())
+    $table.forEach(item => {
+      const code = item.closest('.highlight')
+      if (!code) btf.wrap(item, 'div', { class: 'table-wrap' })
+      const scroller = code ? item : item.parentNode
+      scroller.setAttribute('aria-label', code ? '代码' : '数据表格')
+      observer.observe(scroller)
     })
   }
 
@@ -924,6 +990,9 @@ document.addEventListener('DOMContentLoaded', () => {
       mobileSidebarOpen && btf.isHidden(document.getElementById('toggle-menu')) && sidebarFn.close()
     })
 
+    window.addEventListener('pagehide', () => {
+      if (mobileSidebarOpen) sidebarFn.close()
+    })
     const menuMask = document.getElementById('menu-mask')
     menuMask && menuMask.addEventListener('click', () => { sidebarFn.close() })
 

@@ -1,1 +1,13 @@
-.category-lists!= list_categories()
+if site.categories.length
+  ul.topic-list.category-index
+    each category in site.categories.sort('-length').data
+      if category.length
+        li
+          a(href=url_for(category.path))
+            span=category.name
+            span.topic-count=category.length + ' 篇'
+            span.topic-latest
+              span 最新
+              =category.posts.sort('-date').first().title
+else
+  p 暂无分类。

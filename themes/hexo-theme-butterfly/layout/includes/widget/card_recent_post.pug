@@ -19,7 +19,9 @@ if theme.aside.card_recent_post.enable
               else
                 div(style=`background: ${post_cover}`)
           .content
-            a.title(href=url_for(link) title=title)= title
+            a.title(href=url_for(link) title=title)
+              each phrase in title.split(/(?<=[，：])|(?<= )(?=[一-龥])/u)
+                span= phrase
             if theme.aside.card_recent_post.sort === 'updated'
               time(datetime=date_xml(article.updated) title=_p('post.updated') + ' ' + full_date(article.updated)) #[=date(article.updated, config.date_format)]
             else

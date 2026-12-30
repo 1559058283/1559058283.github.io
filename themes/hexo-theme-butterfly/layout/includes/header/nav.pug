@@ -15,6 +15,13 @@ nav#nav
           span= '  ' + _p('post.back_to_home')
 
   #menus
+    if standalone && theme.darkmode.enable && theme.darkmode.button
+      button#page-theme(type="button" aria-label="深色模式" title="切换明暗主题")
+        svg(width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+          path.moon(d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z")
+          g.sun
+            circle(cx="12" cy="12" r="4")
+            path(d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5")
     if theme.search.use
       #search-button
         span.site-page.social-icon.search
@@ -23,6 +30,6 @@ nav#nav
     if theme.menu
       != partial('includes/header/menu_item', {}, {cache: true})
 
-      #toggle-menu
-        span.site-page
-          i.fas.fa-bars.fa-fw
+      button#toggle-menu(type="button" aria-label="打开导航" aria-controls="sidebar-menus" aria-expanded="false")
+        svg(width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true")
+          path(d="M3 5h14M3 10h14M3 15h14")

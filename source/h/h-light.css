@@ -3,13 +3,13 @@
    共同原则
      · 饱和度压到 12–22%，高级感来自低饱和而非鲜艳
      · 三色一组：暖端 → 中间色 → 冷端，走色轮的短弧不是对冲
-     · 文字色和背景永远 ≥ 7:1 对比，渐变只在背景层
+     · 渐变只在背景层，页尾小字按最深底色校准
      · 不用紫蓝对冲（那是 AI 生成设计最典型的脸）
    ===================================================================== */
 
 /* ===== H1「晨光」：暖米白 → 淡蜜桃 → 柔和天青 ===== */
 /* 像清晨六点的光斜落在纸上，暖到冷的短弧过渡 */
-html[data-pal="dawn"]{
+html[data-theme="light"][data-pal="dawn"]{
   --bg:#f4f0e9; --bg2:#ece7de; --paper:#faf8f3;
   --ink:#2b2724; --ink2:#6b635c; --ink3:#9d958c; --gut:#bdb5ab;
   --kw:#744c32;            /* 赭石（压深至对比 6.5，渐变浓处仍 5.5）*/
@@ -30,7 +30,7 @@ html[data-pal="dawn"]{
 
 /* ===== H2「青瓷」：米白 → 淡青瓷绿 → 灰蓝 ===== */
 /* 宋瓷釉色，清冷但不冰，最耐看 */
-html[data-pal="celadon"]{
+html[data-theme="light"][data-pal="celadon"]{
   --bg:#eef0ea; --bg2:#e4e8e0; --paper:#f7f9f5;
   --ink:#232825; --ink2:#5c6560; --ink3:#919a94; --gut:#b2bab4;
   --kw:#355a52;            /* 青瓷（压深至对比 6.7）*/
@@ -50,7 +50,7 @@ html[data-pal="celadon"]{
 
 /* ===== H3「晚樱」：奶白 → 灰粉 → 薰衣草 ===== */
 /* 暮色里的樱花，最柔，适合想要温度的站 */
-html[data-pal="dusk"]{
+html[data-theme="light"][data-pal="dusk"]{
   --bg:#f2eeee; --bg2:#eae5e6; --paper:#faf7f7;
   --ink:#2a2528; --ink2:#67605f; --ink3:#9a918f; --gut:#bab2b0;
   --kw:#6b4256;            /* 梅红（压深至对比 7.2）*/
@@ -96,30 +96,6 @@ html[data-pal="dusk"]{
   animation:wa 30s ease-in-out infinite alternate;}
 @keyframes wa{to{transform:translate3d(-3%,2.5%,0) scale(1.07);}}
 
-/* 发丝分界：一道极淡的斜线，暗示结构而不切断 */
-.wash::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(104deg,transparent 59%,
-    rgba(255,255,255,.5) 60%,transparent 61%);}
-
-/* 注：原先这里有巨幅代码壁纸，已移除 ——
-   它和标题抢视线，背景只留光更清爽。 */
-
-/* CLI 框：标题居中后它要让位 —— ≥1280px 笔记本宽屏可见 */
-.cli{display:none;}
-@media (min-width:1280px){
-  .cli{display:block;position:absolute;z-index:1;right:2.5%;bottom:7%;
-    font-family:var(--mono);font-size:10px;line-height:1.72;white-space:pre;
-    color:color-mix(in srgb,var(--ink) 30%,transparent);
-    pointer-events:none;user-select:none;text-align:left;}
-}
-.cli-base{
-  font-family:var(--mono);line-height:1.74;white-space:pre;
-  color:color-mix(in srgb,var(--ink) 34%,transparent);
-  pointer-events:none;user-select:none;}
-.cli .mk{color:color-mix(in srgb,var(--ink) 62%,transparent);}
-.cli .dim{color:color-mix(in srgb,var(--ink) 18%,transparent);}
-.cli .ac{color:var(--kw);}
-
 /* ===== 封面内容：整块居中 ===== */
 .cvr{text-align:center;}
 .cvr .sub{max-width:none;margin-left:auto;margin-right:auto;}
@@ -154,27 +130,35 @@ html[data-pal="dusk"]{
     radial-gradient(26% 44% at 76% 70%,var(--p3),transparent 68%);
   filter:blur(46px);}
 
-.fb{position:relative;z-index:2;max-width:1340px;margin:0 auto;padding:0 22px;
-  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:end;}
+.fb{--meta:color-mix(in srgb,var(--ink2) 76%,var(--ink));
+  position:relative;z-index:2;max-width:1340px;margin:0 auto;padding:0 22px;
+  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px 40px;align-items:start;}
 .fb .say{font-family:var(--mono);font-size:clamp(17px,2.1vw,26px);font-weight:500;
   line-height:1.5;letter-spacing:-.02em;color:var(--ink);}
 .fb .say .pr{color:var(--kw);}
 .fb .say .cur{display:inline-block;width:.46em;height:.84em;background:var(--kw);
   margin-left:.1em;vertical-align:-.04em;animation:cb 1.05s steps(1) infinite;}
-.fb .meta{margin-top:16px;font-family:var(--mono);font-size:11.5px;color:var(--ink3);
-  display:flex;gap:16px;flex-wrap:wrap;}
+.fb .meta{margin-top:16px;font-family:var(--mono);font-size:13px;color:var(--meta);
+  display:flex;gap:6px 16px;flex-wrap:wrap;}
 .fb .cols{display:grid;grid-template-columns:1fr 1fr;gap:26px;}
-.fb .cols h4{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;
-  color:var(--ink3);margin-bottom:10px;}
-.fb .cols a{display:block;padding:3px 0;font-size:13px;color:var(--ink2);
+.fb .cols h4{font-family:var(--mono);font-size:12px;letter-spacing:.12em;
+  color:var(--meta);margin-bottom:8px;}
+.fb .cols a{display:block;padding:6px 0;font-size:14px;color:var(--ink);
   transition:color .18s,padding-left .18s;}
 .fb .cols a:hover{color:var(--kw);padding-left:3px;}
-.fb .cr{grid-column:1/-1;margin-top:30px;padding-top:18px;font-family:var(--mono);
-  font-size:11px;color:var(--ink3);border-top:1px solid var(--ed);
-  display:flex;gap:16px;flex-wrap:wrap;}
+.fb .cr{grid-column:1/-1;margin-top:6px;padding-top:18px;font-family:var(--mono);
+  font-size:12px;color:var(--meta);border-top:1px solid var(--ed);
+  display:flex;gap:6px 16px;flex-wrap:wrap;}
 .fb .cr .r{margin-left:auto;}
-.fb .cr a{color:inherit;}
+.fb .cr a{color:inherit;display:inline-block;padding:5px 0;margin:-5px 0;}
 .fb .cr a:hover{color:var(--kw);}
+
+@media (max-width:900px){
+  .footer-band{margin-top:44px;padding:40px 0 36px;}
+  .fb{grid-template-columns:1fr;gap:28px;padding:0 16px;}
+  .fb .cr{margin-top:2px;row-gap:12px;}
+  .fb .cr .r{margin-left:0;width:100%;}
+}
 
 /* 全页 Aurora（浅色版）
    --mx/--my 由 JS 写入：光跟鼠标微移，玻璃才像有光源照着 */
@@ -191,10 +175,9 @@ html[data-pal="dusk"]{
   transition:background .5s cubic-bezier(.22,.8,.3,1);
   animation:wa 36s ease-in-out infinite alternate;}
 
-/* 卡片筛选：淡出淡入而非硬切 */
+/* 卡片过渡 */
 .pcard{transition:transform .28s cubic-bezier(.25,.8,.3,1),box-shadow .28s ease,
   background .3s,opacity .32s ease;}
-.pcard.hide{opacity:0;transform:scale(.97);pointer-events:none;}
 
 /* 导航当前段高亮：底部一道主色细线 */
 .top nav a{position:relative;}
@@ -203,51 +186,40 @@ html[data-pal="dusk"]{
   animation:lin .3s cubic-bezier(.22,.9,.3,1);}
 @keyframes lin{from{transform:scaleX(0);}to{transform:scaleX(1);}}
 
-/* ===== 色系切换器（demo 用） ===== */
-.pal-pick{position:fixed;right:18px;bottom:18px;z-index:70;display:flex;gap:6px;
-  padding:7px;border-radius:999px;background:var(--gl2);border:1px solid var(--ed);
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--sh);}
-.pal-pick button{width:26px;height:26px;border-radius:50%;cursor:pointer;
-  border:1px solid var(--ed);transition:transform .18s,box-shadow .18s;}
-.pal-pick button:hover{transform:scale(1.12);}
-.pal-pick button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink);}
-.pal-pick .p-dawn{background:linear-gradient(135deg,#f4f0e9,#e4b296 60%,#a8bece);}
-.pal-pick .p-celadon{background:linear-gradient(135deg,#eef0ea,#a6c8be 60%,#a0b6c6);}
-.pal-pick .p-dusk{background:linear-gradient(135deg,#f2eeee,#d8b2ba 60%,#b0acca);}
+/* 色系切换器 */
+.pal-pick{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:16px;}
+.pal-pick button{display:inline-flex;align-items:center;gap:8px;min-height:44px;
+  padding:0 4px;font:13px var(--ui);color:var(--ink);background:none;border:0;cursor:pointer;}
+.pal-pick button::before{content:"";width:18px;height:18px;border-radius:50%;border:1px solid var(--ed);}
+.pal-pick button[aria-pressed="true"]{font-weight:600;}
+.pal-pick button[aria-pressed="true"]::before{outline:2px solid var(--ink);outline-offset:2px;}
+.pal-pick button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.25em;}
+.pal-pick .p-dawn::before{background:linear-gradient(135deg,#f4f0e9,#e4b296 60%,#a8bece);}
+.pal-pick .p-celadon::before{background:linear-gradient(135deg,#eef0ea,#a6c8be 60%,#a0b6c6);}
+.pal-pick .p-dusk::before{background:linear-gradient(135deg,#f2eeee,#d8b2ba 60%,#b0acca);}
 
 @media (max-width:1100px){
   .wash{background:linear-gradient(104deg,transparent 54%,
     color-mix(in srgb,var(--pdeep) 42%,transparent) 66%,
     color-mix(in srgb,var(--pdeep) 80%,transparent) 78%,var(--pdeep) 90%);}
-  .wash::after{background:linear-gradient(104deg,transparent 65%,
-    rgba(255,255,255,.5) 66%,transparent 67%);}
-  .cli{font-size:9.5px;right:2%;}
 }
 @media (max-width:760px){
   .sec-cover{min-height:90vh;padding:76px 0 36px;align-items:start;}
   .wash{background:linear-gradient(183deg,transparent 40%,
     color-mix(in srgb,var(--pdeep) 45%,transparent) 58%,
     color-mix(in srgb,var(--pdeep) 82%,transparent) 74%,var(--pdeep) 90%);}
-  .wash::after{background:linear-gradient(183deg,transparent 56%,
-    rgba(255,255,255,.45) 57%,transparent 58%);}
   .wash-aur{background:
     radial-gradient(54% 28% at 50% 54%,var(--p1),transparent 66%),
     radial-gradient(46% 24% at 66% 78%,var(--p3),transparent 68%);}
   .tt-wrap{width:auto;}
   .tt-wrap h1{white-space:normal;font-size:clamp(32px,10.5vw,48px);}
-  .cli{position:static;transform:none;margin-top:32px;font-size:10px;}
-  .footer-band{margin-top:44px;padding:40px 0 36px;}
-  .fb{grid-template-columns:1fr;gap:28px;padding:0 16px;}
-  .fb .cr{margin-top:22px;}
-  .fb .cr .r{margin-left:0;width:100%;}
-  .pal-pick{right:12px;bottom:12px;}
 }
 @media (prefers-reduced-motion:reduce){
   .wash-aur,.aurora-page,.tt-wrap h1 .cur,.fb .say .cur{animation:none;}
 }
 
-/* 封面底部过渡尾带：浅色系沿用 --pdeep 暖色渐隐，不再把旧暗面主题的深灰硬边叠在首屏与 CLI 框上 */
-html:not([data-theme='dark']) .flow-tail::before{
+/* 封面与作者区沿用同一色系，避免切换深色时出现断层。 */
+html[data-theme] .flow-tail::before{
   top:0;height:280px;
   background:linear-gradient(104deg,
     transparent 46%,
@@ -257,7 +229,7 @@ html:not([data-theme='dark']) .flow-tail::before{
   mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.62) 28%,rgba(0,0,0,.22) 62%,transparent 100%);
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.62) 28%,rgba(0,0,0,.22) 62%,transparent 100%);}
 @media (max-width:1100px){
-  html:not([data-theme='dark']) .flow-tail::before{
+  html[data-theme] .flow-tail::before{
     background:linear-gradient(104deg,
       transparent 54%,
       color-mix(in srgb,var(--pdeep) 42%,transparent) 66%,
@@ -265,7 +237,16 @@ html:not([data-theme='dark']) .flow-tail::before{
       var(--pdeep) 90%);}
 }
 @media (max-width:760px){
-  html:not([data-theme='dark']) .flow-tail::before{
+  html[data-theme] .flow-tail::before{
     height:180px;
     background:var(--pdeep);}
 }
+
+
+/* Keep the selected palette as a subtle accent over the dark theme. */
+html[data-theme="dark"] {
+  --p1:var(--a1); --p2:var(--a2); --p3:var(--a3); --pdeep:#1c2028;
+  --ink2:#b6bdc8; --ink3:#a1aab5; --ed:rgba(210,222,240,.18);
+}
+html[data-theme="dark"][data-pal="celadon"] { --pdeep:#152a27; --kw:#94c8b7; }
+html[data-theme="dark"][data-pal="dusk"] { --pdeep:#271e2d; --kw:#d9afe4; }

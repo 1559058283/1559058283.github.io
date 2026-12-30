@@ -12,13 +12,14 @@ const { postDesc } = require('../common/postDesc')
 hexo.extend.helper.register('related_posts', function (currentPost) {
   const relatedPosts = new Map()
   const tagsData = currentPost.tags
+  const adjacent = hexo.theme.config.post_pagination ? [currentPost.prev?.path, currentPost.next?.path] : []
 
   if (!tagsData || !tagsData.length) return ''
 
   tagsData.forEach(tag => {
     const posts = tag.posts
     posts.forEach(post => {
-      if (currentPost.path === post.path) return
+      if (currentPost.path === post.path || adjacent.includes(post.path)) return
 
       if (relatedPosts.has(post.path)) {
         relatedPosts.get(post.path).weight += 1

@@ -2,7 +2,7 @@
    筛选时保留的卡片从原位置平滑移到新位置（FLIP），
    离开的卡片先在原位缩小淡出，回来的卡片在新位置依次淡入；下方的「查看全部」和页尾跟着高度平滑移动。
    连续点击会先把上一次动画收到终点并清掉，再开始下一次。
-   系统开启「减少动态效果」时保持原来的直接切换。 */
+   系统开启「减少动态效果」或不支持动画 API 时直接切换。 */
 (() => {
   const wall = document.getElementById('wall');
   if (!wall) return;
@@ -21,8 +21,9 @@
     .wall-more.pf-anim,.footer-band.pf-anim{transition:none!important;}
     .cats.has-pill{position:relative;}
     .cats.has-pill button{position:relative;z-index:1;transition:color .22s ease,border-color .22s ease,background .22s ease;}
-    .cats.has-pill button[aria-pressed="true"]{background:transparent;border-color:transparent;color:#fff;}
-    .cats.has-pill button[aria-pressed="true"] .n{opacity:.85;}
+    .cats.has-pill .cats-pill:not(.ready) ~ button{transition:none;}
+    .cats.has-pill button[aria-pressed="true"]{background:transparent;border-color:transparent;color:var(--paper);}
+    .cats.has-pill button[aria-pressed="true"] .n{opacity:1;}
     .cats-pill{position:absolute;top:0;left:0;z-index:0;pointer-events:none;border-radius:999px;
       background:var(--kw);
       box-shadow:0 2px 8px color-mix(in srgb,var(--kw) 30%,transparent),
@@ -37,6 +38,12 @@
   const EASE = 'cubic-bezier(.22,.8,.26,1)';
   const cards = () => [...wall.querySelectorAll('.pcard')];
   const ids = c => (c.dataset.c || '').split('|').filter(Boolean);
+  // 离场卡片还要参与动画，但不能再被 Tab 或读屏选中。
+  function applyFilter(card, k) {
+    const show = k === 'all' || ids(card).includes(k);
+    card.inert = !show;
+    return show;
+  }
   const inFlow = c => c.style.display !== 'none' && !c.classList.contains('pf-leave');
   let running = [];   // 进行中的动画
   let ghosts = [];    // 正在淡出的离开卡片
@@ -87,23 +94,18 @@
     wall.classList.remove('pf-anim');
   }
 
-  function legacy(k) {
+  function markCategory(k, instant) {
     btns.forEach(x => {
       const on = x.dataset.c === k;
       x.setAttribute('aria-pressed', String(on));
-      if (on) movePill(x, reduceMQ.matches);
+      if (on) movePill(x, instant);
     });
+  }
+
+  function showNow(k) {
+    markCategory(k, true);
     cards().forEach(card => {
-      const show = k === 'all' || ids(card).includes(k);
-      if (show) {
-        card.style.display = '';
-        requestAnimationFrame(() => card.classList.remove('hide'));
-      } else if (reduceMQ.matches) {
-        card.style.display = 'none';
-      } else {
-        card.classList.add('hide');
-        setTimeout(() => { if (card.classList.contains('hide')) card.style.display = 'none'; }, 320);
-      }
+      card.style.display = applyFilter(card, k) ? '' : 'none';
     });
   }
 
@@ -118,17 +120,12 @@
       first.set(c, { left: r.left - wr0.left, top: r.top - wr0.top, width: r.width, height: r.height, shown: inFlow(c) });
     });
 
-    btns.forEach(x => {
-      const on = x.dataset.c === k;
-      x.setAttribute('aria-pressed', String(on));
-      if (on) movePill(x, false);
-    });
+    markCategory(k, false);
 
     const leave = [], stay = [], enter = [];
     cards().forEach(c => {
-      const show = k === 'all' || ids(c).includes(k);
+      const show = applyFilter(c, k);
       const f = first.get(c);
-      c.classList.remove('hide');
       if (show && f.shown) stay.push(c);
       else if (show) enter.push(c);
       else if (f.shown) leave.push(c);
@@ -220,9 +217,25 @@
     pendingOff = setTimeout(finish, endAt + 40);
   }
 
+  // Tab 计算下个焦点前先固定布局，避免按卡片的动画起点滚动。
+  cats?.addEventListener('keydown', e => {
+    if (!pendingOff || e.key !== 'Tab') return;
+    settle();
+    cats.getAnimations?.({ subtree: true }).forEach(a => a.finish());
+  });
+
+  const saved = history.state?.liusList?.category;
+  if (saved && saved !== 'all' && [...btns].some(b => b.dataset.c === saved)) showNow(saved);
+
+  document.querySelector('#cover .acts a[href="#posts"]')?.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    settle();
+    showNow('all');
+  });
+
   btns.forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.c;
-    if (reduceMQ.matches || !Element.prototype.animate) { settle(); legacy(k); return; }
+    if (reduceMQ.matches || !Element.prototype.animate) { settle(); showNow(k); return; }
     if (b.getAttribute('aria-pressed') === 'true') return;
     flip(k);
   }));

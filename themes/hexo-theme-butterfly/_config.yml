@@ -20,7 +20,8 @@ nav:
 menu:
   主页: / || fas fa-home
   文章: /#posts || fas fa-book-open
-  关于笔者: /#whoami || fas fa-user
+  作品: /projects/ || fas fa-code
+  关于: /about/ || fas fa-user
 
 # --------------------------------------
 # Code Blocks Settings
@@ -110,8 +111,8 @@ error_img:
 
 # A simple 404 page
 error_404:
-  enable: false
-  subtitle: 'Page Not Found'
+  enable: true
+  subtitle: 找不到这个页面
   background: /img/error-page.png
 
 post_meta:
@@ -391,7 +392,7 @@ darkmode:
   # autoChangeMode: 1  Following System Settings, if the system doesn't support dark mode, it will switch dark mode between 6 pm to 6 am
   # autoChangeMode: 2  Switch dark mode between 6 pm to 6 am
   # autoChangeMode: false
-  autoChangeMode: false
+  autoChangeMode: 1
   # Set the light mode time. The value is between 0 and 24. If not set, the default value is 6 and 18
   start:
   end:
@@ -775,8 +776,8 @@ theme_color:
   blockquote_padding_color: "#000000"
   blockquote_background_color: "#000000"
   scrollbar_color: "#000000"
-  meta_theme_color_light: "000000"
-#   meta_theme_color_dark: "#0d0d0d"
+  meta_theme_color_light: "#f4f0e9"
+  meta_theme_color_dark: "#121316"
 
 # The user interface setting of category and tag page
 # Choose: index - same as Homepage UI / default - same as archives UI
@@ -797,7 +798,7 @@ mask:
 
 # Loading Animation
 preloader:
-  enable: true
+  enable: false
   # source
   # 1. fullpage-loading
   # 2. pace (progress bar)
@@ -1062,7 +1063,6 @@ css_prefix: true
 # Insert the code to head (before '</head>' tag) and the bottom (before '</body>' tag)
 inject:
   head:
-    - <link rel="preload" as="image" href="/img/card-front.webp" type="image/webp" fetchpriority="high">
     - <link rel="stylesheet" href="/custom.css">
     - <link rel="stylesheet" href="/h/h-extras.css">
     - <link rel="stylesheet" href="/h/h-article.css">

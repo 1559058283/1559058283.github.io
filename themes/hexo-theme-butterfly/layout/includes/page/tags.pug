@@ -1,2 +1,10 @@
-.tag-cloud-list.text-center
-  !=cloudTags({source: site.tags, orderby: page.orderby || 'random', order: page.order || 1, minfontsize: 1.2, maxfontsize: 1.5, limit: 0, unit: 'em', custom_colors: page.custom_colors})
+if site.tags.length
+  ul.topic-list
+    each topic in site.tags.sort('name').data
+      if topic.length
+        li
+          a(href=url_for(topic.path))
+            span=topic.name
+            span.topic-count=topic.length + ' 篇'
+else
+  p 暂无标签。

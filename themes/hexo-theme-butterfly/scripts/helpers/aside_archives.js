@@ -64,6 +64,9 @@ hexo.extend.helper.register('aside_archives', function (options = {}) {
     return urlFor(url)
   }
 
+  const isCurrent = item => page.archive && page.year === item.year &&
+    (type === 'monthly' ? page.month === item.month : !page.month)
+
   // Limit results efficiently
   const limitedData = limit > 0 ? data.slice(0, Math.min(data.length, limit)) : data
 
@@ -90,7 +93,7 @@ hexo.extend.helper.register('aside_archives', function (options = {}) {
         .map(
           item => `
         <li class="card-archive-list-item">
-          <a class="card-archive-list-link" href="${createArchiveLink(item)}">
+          <a class="card-archive-list-link" href="${createArchiveLink(item)}"${isCurrent(item) ? ' aria-current="page"' : ''}>
             <span class="card-archive-list-date">
               ${transform ? transform(item.name) : item.name}
             </span>

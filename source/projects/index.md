@@ -1,61 +1,45 @@
 ---
 title: 作品集
 date: 2026-04-20
-description: 我的个人项目和作品展示
+description: 我做了两个开源工具。Agent Memory 在本地保存开发进度，Agent Mempool 帮我在 Mac 上把选好的会话交给另一个助手。
 type: projects
 ---
 
-# 我的作品集 🎯
+# 我做的工具
 
-这里展示我参与和完成的项目，持续更新中...
+<span>关掉对话，明天怎么接着做？</span><span>换个助手，哪些记录该交给它？</span>
 
----
+## Agent Memory
 
-## 🌐 Web 项目
+用命令行或 MCP 在本地记下开发进度。回到原来的工作树和分支，运行 `mem boot` 就能看到上次做到哪儿、下一步做什么。
 
-### 个人技术博客
-> 从零搭建的个人技术博客
+<div class="tool-actions">
+<a href="https://github.com/1559058283/agent-memory" aria-label="在 GitHub 查看 Agent Memory">GitHub ↗</a>
+<details>
+<summary>看命令示例</summary>
+<p>今天查完分页，明天补测试。装好工具后，在项目里初始化，记下进度。下次回来运行最后一行。</p>
+<pre><code>mem init
+mem checkpoint \
+  --done "已核对分页" \
+  --next "补空结果测试"
+mem boot</code></pre>
+</details>
+</div>
 
-| 信息 | 详情 |
-|------|------|
-| 🔗 访问 | [aitechflow.cn](https://aitechflow.cn) |
-| 🛠 技术栈 | Hexo + Butterfly + Giscus |
-| 🖥 托管 | 阿里云服务器 + 宝塔面板 |
-| 📅 上线 | 2026年4月 |
+## Agent Mempool
 
-使用 Hexo 静态博客框架，Butterfly 主题，部署在阿里云服务器上。评论系统使用 Giscus 集成 GitHub Discussions。
+在 Mac 上预览会话，挑出要交接的片段。选好项目和接收方，再交给下一个助手。
 
----
+<div class="tool-actions">
+<a href="https://github.com/1559058283/agent-mempool" aria-label="在 GitHub 查看 Agent Mempool">GitHub ↗</a>
+<details>
+<summary>看交接示例</summary>
+<p>比如请另一个助手补分页测试。你可以只选复现步骤和排查结论，先预览，再确认。这份记录只供对方领取一次。</p>
+</details>
+</div>
 
-## 📚 文档
+## 这个博客
 
-### 从零开始搭建个人技术博客
-> 完整建站教程，覆盖域名、服务器、Hexo、部署全流程
+我用 Hexo 和 Butterfly 写这个站，现在通过 GitHub Actions 发布到 GitHub Pages。四月的建站笔记保留了当时用云服务器部署的过程。
 
-| 信息 | 详情 |
-|------|------|
-| 📖 阅读 | [查看文章](/2026/04/20/blog-build-guide/) |
-| 🏷 标签 | Hexo, 建站, 教程 |
-| 📂 分类 | 教程 |
-
-本文档详细记录了从购买域名到部署上线的完整过程，适合零基础新手参考。
-
----
-
-## 🚧 进行中
-
-- AI/大模型应用项目开发
-- 更多个人项目筹备中...
-
----
-
-## 📫 联系我
-
-如果你对我的项目感兴趣，或者有合作意向，欢迎通过以下方式联系我：
-
-- 📧 Email: lswyyj@163.com
-- 🐙 GitHub: [1559058283](https://github.com/1559058283)
-
----
-
-> 持续学习，持续产出。保持好奇心，探索更多可能 🚀
+[建站笔记](/2026/04/20/blog-build-guide/)　[博客源码 ↗](https://github.com/1559058283/1559058283.github.io)　[联系我](/about/#联系)

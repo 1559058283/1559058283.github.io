@@ -123,10 +123,13 @@ function renderPane(key, hidden) {
   const d = document.createElement('div');
   d.className = 'pane';
   d.dataset.f = key;
+  d.id = 'pane-' + key;
+  d.setAttribute('role', 'tabpanel');
+  d.setAttribute('aria-labelledby', 'tab-' + key);
+  d.tabIndex = 0;
   d.hidden = !!hidden;
   d.innerHTML = `<div class="code">
-    <div class="gut" aria-hidden="true">${f.lines.map((_, i) => i + 1).join('<br>')}</div>
-    <div class="src">${f.lines.map(l => `<div class="l">${l || ' '}</div>`).join('')}</div>
+    <div class="src">${f.lines.map((l, i) => `<div class="l"><span class="gut" aria-hidden="true">${i + 1}</span><span>${l || ' '}</span></div>`).join('')}</div>
   </div>`;
   return d;
 }
@@ -137,6 +140,7 @@ function initTabs({ keys, staticPane = null, mount, defaultKey }) {
   const fname = document.getElementById('fname');
   const cp = document.getElementById('copy');
   const sp = staticPane ? document.querySelector(`.pane[data-f="${staticPane}"]`) : null;
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
   let active = defaultKey;
 
   keys.forEach(k => host.appendChild(renderPane(k, k !== defaultKey)));
@@ -144,38 +148,57 @@ function initTabs({ keys, staticPane = null, mount, defaultKey }) {
   const sync = () => {
     if (sp) sp.hidden = active !== staticPane;
     host.querySelectorAll('.pane').forEach(p => { p.hidden = p.dataset.f !== active; });
-    document.querySelectorAll('[role="tab"]').forEach(b => {
+    tabs.forEach(b => {
+      b.tabIndex = b.dataset.f === active ? 0 : -1;
       b.setAttribute('aria-selected', String(b.dataset.f === active));
     });
     if (fname) fname.textContent = FILES[active] ? FILES[active].name : staticPane;
     if (cp) cp.style.display = FILES[active] ? '' : 'none';
   };
 
-  document.querySelectorAll('[role="tab"]').forEach(b => {
-    b.addEventListener('click', () => { active = b.dataset.f; sync(); });
+  tabs.forEach((b, i) => {
+    b.id = 'tab-' + b.dataset.f;
+    b.setAttribute('aria-controls', 'pane-' + b.dataset.f);
+    b.addEventListener('click', () => {
+      active = b.dataset.f;
+      sync();
+      host.parentElement.scrollTop = 0;
+    });
+    b.addEventListener('keydown', e => {
+      let next;
+      if (e.key === 'ArrowLeft') next = (i + tabs.length - 1) % tabs.length;
+      else if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
+      else return;
+      e.preventDefault();
+      tabs[next].click();
+      tabs[next].focus();
+    });
   });
 
+  let restore;
   if (cp) cp.addEventListener('click', async () => {
     if (!FILES[active]) return;
     try {
       await navigator.clipboard.writeText(FILES[active].raw);
-      cp.textContent = '✓ 已复制'; cp.classList.add('done');
-    } catch { cp.textContent = '复制失败'; }
-    setTimeout(() => { cp.textContent = '⧉ 复制'; cp.classList.remove('done'); }, 1600);
+      cp.textContent = '已复制';
+    } catch { cp.textContent = '失败'; }
+    clearTimeout(restore);
+    restore = setTimeout(() => { cp.textContent = '复制'; }, 1600);
   });
 
   sync();
 }
 
-/* Darcula */
+/* 首页与内页共用 Butterfly 的主题偏好。 */
 function initTheme() {
   const th = document.getElementById('theme');
   if (!th) return;
   th.addEventListener('click', () => {
-    const el = document.documentElement;
-    const dark = el.getAttribute('data-theme') === 'dark';
-    el.setAttribute('data-theme', dark ? 'light' : 'dark');
-    th.textContent = dark ? '◐' : '◑';
+    if (document.documentElement.dataset.theme === 'dark') btf.activateLightMode();
+    else btf.activateDarkMode();
+    btf.saveToLocal.set('theme', document.documentElement.dataset.theme, 2);
   });
 }
 

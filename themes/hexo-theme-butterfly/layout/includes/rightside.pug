@@ -1,35 +1,55 @@
 - const { readmode, translate, darkmode, aside, chat } = theme
 
+mixin readerIcon()
+  svg.reader-icon(width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false")
+    block
+
 mixin rightsideItem(array)
   each item in array
     case item
       when 'readmode'
         if globalPageType === 'post' && readmode
           button#readmode(type="button" title=_p('rightside.readmode_title'))
-            i.fas.fa-book-open
+            +readerIcon()
+              path(d="M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v14")
+            if globalPageType === 'post' || collection || standalone
+              span.reader-action 阅读模式
       when 'translate'
         if translate.enable
           button#translateLink(type="button" title=_p('rightside.translate_title'))= translate.default
       when 'darkmode'
         if darkmode.enable && darkmode.button
-          button#darkmode(type="button" title=_p('rightside.night_mode_title'))
-            i.fas.fa-adjust
+          button#darkmode(type="button" aria-label="深色模式" title=_p('rightside.night_mode_title'))
+            +readerIcon()
+              circle(cx="12" cy="12" r="9")
+              path(d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none")
+            if globalPageType === 'post' || collection || standalone
+              span.reader-action 切换明暗
       when 'hideAside'
         if aside.enable && aside.button && page.aside !== false
           button#hide-aside-btn(type="button" title=_p('rightside.aside'))
-            i.fas.fa-arrows-alt-h
+            +readerIcon()
+              rect(x="3" y="4" width="18" height="16" rx="2")
+              path(d="M15 4v16")
       when 'toc'
         if showToc
-          button#mobile-toc-button.close(type="button" title=_p("rightside.toc"))
-            i.fas.fa-list-ul
+          button#mobile-toc-button.close(type="button" aria-haspopup="dialog" aria-controls="card-toc" aria-expanded="false" aria-label="打开文章目录" title=_p("rightside.toc"))
+            +readerIcon()
+              path(d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5")
+            if globalPageType === 'post' || collection || standalone
+              span.reader-action 目录
       when 'chat'
         if chat.rightside_button && chat.use
           button#chat-btn(type="button" title=_p("rightside.chat") style="display:none")
-            i.fas.fa-message
+            +readerIcon()
+              path(d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z")
       when 'comment'
-        if commentsJsLoad
+        if commentsJsLoad && page.type !== 'comments'
           a#to_comment(href="#post-comment" title=_p("rightside.scroll_to_comment"))
-            i.fas.fa-comments
+            +readerIcon()
+              path(d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2ZM7 9h10M7 13h6")
+            if globalPageType === 'post' || collection || standalone
+              span.reader-action 评论
 
 - const { enable, hide, show } = theme.rightside_item_order
 - const hideArray = enable && hide ? hide.split(',') : ['readmode','translate','darkmode','hideAside']
@@ -38,17 +58,25 @@ mixin rightsideItem(array)
 
 #rightside
   #rightside-config-hide
-    if hideArray.length
+    if hideArray.length && !standalone
       +rightsideItem(hideArray)
 
   #rightside-config-show
-    if needCogBtn
-      button#rightside-config(type="button" title=_p("rightside.setting"))
-        i.fas.fa-cog(class=theme.rightside_config_animation ? 'fa-spin' : '')
+    if needCogBtn && !standalone
+      button#rightside-config(type="button" aria-controls="rightside-config-hide" aria-expanded="false" title=_p("rightside.setting"))
+        +readerIcon()
+          path(d="M3 7h4m5 0h9M3 17h9m5 0h4")
+          circle(cx="9.5" cy="7" r="2.5")
+          circle(cx="14.5" cy="17" r="2.5")
+        if globalPageType === 'post' || collection || standalone
+          span.reader-action 设置
 
     if showArray.length
       +rightsideItem(showArray)
 
     button#go-up(type="button" title=_p("rightside.back_to_top"))
       span.scroll-percent
-      i.fas.fa-arrow-up
+      +readerIcon()
+        path(d="M12 21V4m-7 7 7-7 7 7")
+      if globalPageType === 'post' || collection || standalone
+        span.reader-action 顶部

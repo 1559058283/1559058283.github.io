@@ -1,7 +1,9 @@
 extends includes/layout.pug
 
 block content
-  #post
+  - const firstHeading = page.content.match(/^\s*<h1\b[^>]*>(.*?)<\/h1>/i)
+  - const repeatsTitle = firstHeading && firstHeading[1].replace(/<[^>]+>/g, '').trim() === page.title
+  #post(class={'repeats-title': repeatsTitle})
     if top_img === false
       include includes/header/post-info.pug
 
@@ -33,3 +35,14 @@ block content
     if page.comments !== false && theme.comments.use
       - var commentsJsLoad = true
       !=partial('includes/third-party/comments/index', {}, {cache: true})
+
+  if !theme.lightbox && page.content.includes('<img')
+    dialog#figure-viewer(aria-label="查看大图")
+      .figure-stage(tabindex="0" role="region" aria-label="插图，放大后可用方向键滚动")
+        img(alt="")
+      .figure-tools
+        button#figure-out(type="button" aria-label="缩小") −
+        output(aria-label="缩放比例")
+        button#figure-in(type="button" aria-label="放大") +
+        button#figure-fit(type="button") 适应窗口
+        button#figure-close(type="button" autofocus aria-label="关闭大图") 关闭

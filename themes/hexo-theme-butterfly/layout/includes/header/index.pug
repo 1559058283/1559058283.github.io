@@ -28,7 +28,34 @@ if !theme.disable_top_img && page.top_img !== false
 
 header#page-header(class=`${headerClassName + isFixedClass}` style=bg_img)
   include ./nav.pug
-  if top_img !== false
+  if collection
+    -
+      const byDate = globalPageType === 'archive'
+      const byCategory = ['category', 'categories'].includes(globalPageType)
+      const byTag = ['tag', 'tags'].includes(globalPageType)
+      const hasPosts = site.posts.length > 0
+      const period = page.year ? page.year + ' 年' + (page.month ? ' ' + Number(page.month) + ' 月' : '') : '文章归档'
+      const heading = byDate ? period : page.tag || page.category || page.title
+      const group = page.tag ? site.tags.findOne({name:page.tag}) : page.category ? site.categories.findOne({name:page.category}) : null
+      const total = byDate ? getArchiveLength() : group ? group.length : byCategory ? site.categories.length : site.tags.length
+    #page-site-info
+      .collection-heading
+        h1#site-title=heading
+        span.collection-count=total + (byDate || group ? ' 篇' : ' 个')
+      nav.collection-nav(aria-label="浏览文章")
+        .collection-tabs
+          if hasPosts
+            a(href=url_for(config.archive_dir + '/') aria-current=byDate ? (page.year ? 'location' : 'page') : null) 按时间
+          a(href=url_for(config.category_dir + '/') aria-current=byCategory ? (page.category ? 'location' : 'page') : null) 分类
+          a(href=url_for(config.tag_dir + '/') aria-current=byTag ? (page.tag ? 'location' : 'page') : null) 标签
+        if hasPosts && config.archive_generator.monthly
+          details.periods
+            summary 按月浏览
+            .period-links
+              if config.archive_generator.yearly
+                !=aside_archives({type:'yearly', format:'YYYY 年', limit:0})
+              !=aside_archives({type:'monthly', format:'YYYY 年 M 月', limit:0})
+  else if top_img !== false && !standalone
     if globalPageType === 'post'
       include ./post-info.pug
     else if globalPageType === 'home'
@@ -48,5 +75,5 @@ header#page-header(class=`${headerClassName + isFixedClass}` style=bg_img)
         h1#site-title=page.title || page.tag || page.category
   else
     //- improve seo
-    if globalPageType !== 'post'
+    if !standalone && globalPageType !== 'post'
       h1.title-seo=page.title || page.tag || page.category || config.title

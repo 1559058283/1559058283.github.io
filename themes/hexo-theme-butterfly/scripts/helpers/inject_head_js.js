@@ -13,17 +13,21 @@ hexo.extend.helper.register('inject_head_js', function () {
       set: (key, value, ttl) => {
         if (!ttl) return
         const expiry = Date.now() + ttl * 86400000
-        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+        try {
+          localStorage.setItem(key, JSON.stringify({ value, expiry }))
+        } catch { /* Storage may be disabled. The current page still switches. */ }
       },
       get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return undefined
-        const { value, expiry } = JSON.parse(itemStr)
-        if (Date.now() > expiry) {
-          localStorage.removeItem(key)
-          return undefined
-        }
-        return value
+        try {
+          const itemStr = localStorage.getItem(key)
+          if (!itemStr) return undefined
+          const { value, expiry } = JSON.parse(itemStr)
+          if (Date.now() > expiry) {
+            localStorage.removeItem(key)
+            return undefined
+          }
+          return value
+        } catch { return undefined }
       }
     }
 
@@ -65,23 +69,37 @@ hexo.extend.helper.register('inject_head_js', function () {
     if (!darkmode.enable) return ''
 
     let darkmodeJs = `
-      const activateDarkMode = () => {
-        document.documentElement.setAttribute('data-theme', 'dark')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '${themeColorDark}')
-        }
+      const syncThemeButtons = () => {
+        const dark = document.documentElement.dataset.theme === 'dark'
+        document.querySelectorAll('button#theme, button#page-theme, button#darkmode').forEach(button => {
+          button.setAttribute('aria-pressed', String(dark))
+          if (button.id === 'theme') button.textContent = dark ? '◑' : '◐'
+        })
       }
-      const activateLightMode = () => {
-        document.documentElement.setAttribute('data-theme', 'light')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '${themeColorLight}')
-        }
+      document.addEventListener('DOMContentLoaded', syncThemeButtons)
+      const activate = mode => {
+        document.documentElement.dataset.theme = mode
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content',
+          mode === 'dark' ? '${themeColorDark}' : '${themeColorLight}')
+        syncThemeButtons()
       }
+      const activateDarkMode = () => activate('dark')
+      const activateLightMode = () => activate('light')
 
       btf.activateDarkMode = activateDarkMode
       btf.activateLightMode = activateLightMode
 
-      const theme = saveToLocal.get('theme')
+      const preferredTheme = () => {
+        const saved = saveToLocal.get('theme')
+        return saved === 'dark' || saved === 'light' ? saved : undefined
+      }
+      const theme = preferredTheme()
+      window.addEventListener('pageshow', event => {
+        if (!event.persisted) return
+        const saved = preferredTheme()
+        if (saved) activate(saved)
+        else if (${darkmode.autoChangeMode === 1}) activate(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      })
     `
 
     switch (darkmode.autoChangeMode) {
@@ -98,14 +116,12 @@ hexo.extend.helper.register('inject_head_js', function () {
               const isNight = hour <= ${start} || hour >= ${end}
               isNight ? activateDarkMode() : activateLightMode()
             }
-            mediaQueryDark.addEventListener('change', () => {
-              if (saveToLocal.get('theme') === undefined) {
-                e.matches ? activateDarkMode() : activateLightMode()
-              }
-            })
           } else {
-            theme === 'light' ? activateLightMode() : activateDarkMode()
+            activate(theme)
           }
+          mediaQueryDark.addEventListener('change', event => {
+            if (!preferredTheme()) activate(event.matches ? 'dark' : 'light')
+          })
         `
         break
       case 2:

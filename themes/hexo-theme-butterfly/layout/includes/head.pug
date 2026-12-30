@@ -11,6 +11,8 @@ case globalPageType
     - pageTitle = page.title || config.title || ''
 
 
+if page.type === '404'
+  - pageTitle = '404 · ' + theme.error_404.subtitle
 - var isSubtitle = config.subtitle ? ' - ' + config.subtitle : ''
 - var tabTitle = globalPageType === 'home' || !pageTitle ? config.title + isSubtitle : pageTitle + ' | ' + config.title
 - var pageAuthor = config.email ? config.author + ',' + config.email : config.author
@@ -28,14 +30,14 @@ meta(name="copyright" content=pageCopyright)
 meta(name ="format-detection" content="telephone=no")
 meta(name="theme-color" content=themeColor)
 
-//- Open_Graph
-include ./head/Open_Graph.pug
-
-//- Structured Data
-include ./head/structured_data.pug
+if page.type === '404'
+  meta(name="robots" content="noindex")
+else
+  include ./head/Open_Graph.pug
+  include ./head/structured_data.pug
+  link(rel="canonical" href=urlNoIndex(null,config.pretty_urls.trailing_index,config.pretty_urls.trailing_html))
 
 !=favicon_tag(theme.favicon || config.favicon)
-link(rel="canonical" href=urlNoIndex(null,config.pretty_urls.trailing_index,config.pretty_urls.trailing_html))
 
 //- 預解析
 !=partial('includes/head/preconnect', {}, {cache: true})
@@ -47,9 +49,14 @@ link(rel="canonical" href=urlNoIndex(null,config.pretty_urls.trailing_index,conf
 if (theme.pwa && theme.pwa.enable)
   !=partial('includes/head/pwa', {}, {cache: true})
 
+if !standalone && theme.preloader.enable && theme.preloader.source === 1
+  link(rel="preload" as="image" href=url_for("/img/card-front.webp") type="image/webp" fetchpriority="high")
+
 //- main css
 link(rel='stylesheet', href=url_for(theme.asset.main_css))
-link(rel='stylesheet', href=url_for(theme.asset.fontawesome))
+link(rel='stylesheet' href=url_for(theme.asset.fontawesome) media="print" onload="this.media='all'")
+noscript
+  link(rel='stylesheet' href=url_for(theme.asset.fontawesome))
 
 if (theme.snackbar && theme.snackbar.enable)
   link(rel='stylesheet', href=url_for(theme.asset.snackbar_css) media="print" onload="this.media='all'")

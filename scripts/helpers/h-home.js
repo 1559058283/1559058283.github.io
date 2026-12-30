@@ -3,6 +3,12 @@
  * 卡片色系按内容归到晨光稿里的五组（AI / Java / 部署 / 建站 / 随笔），
  * 不另造文章。
  */
+// GitHub 主页的文章入口使用问句，保留原题也能搜到同一篇。
+const PROFILE_TITLES = {
+  'ai-three-days': 'AI 找来五篇文章，算几份证据？',
+  'dsh-superagent-local-deploy': '服务全绿，三个 Issue 只回了一个？'
+};
+
 const FAMILIES = {
   ai: {
     icon: '◈',
@@ -86,8 +92,8 @@ function readingMinutes(html) {
 
 function watermark(post, famId) {
   const tags = listOf(post.tags).map(tag => tag.name);
-  const latin = tags.find(name => /^[A-Za-z0-9]{2,6}$/.test(name));
-  if (latin) return latin.slice(0, 4).toUpperCase();
+  const latin = tags.findLast(name => /^[A-Za-z0-9]{2,6}$/.test(name));
+  if (latin) return latin.toUpperCase();
   if (famId === 'ai') return 'AI';
   if (famId === 'java') return 'JVM';
   if (famId === 'deploy') return 'OPS';
@@ -99,12 +105,6 @@ function watermark(post, famId) {
 function monthsSinceApril2025(now) {
   const months = (now.getFullYear() - 2025) * 12 + now.getMonth() - 3;
   return Math.max(1, months);
-}
-
-function esc(s) {
-  return String(s).replace(/[&<>"]/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
-  }[c]));
 }
 
 hexo.extend.helper.register('hHome', function hHome() {
@@ -189,33 +189,6 @@ hexo.extend.helper.register('hHome', function hHome() {
   const monthSpan = Math.min(8, Math.max(1, monthsSinceApril2025(new Date())));
   const spanBars = Array.from({ length: 8 }, (_, i) => (i < monthSpan ? 1 : 0));
 
-  const cliPosts = posts.slice(0, 3).map(post => ({
-    date: post.date.format('YYYY-MM-DD'),
-    file: `${post.slug}.md`
-  }));
-
-  const postsLabel = `${posts.length} · since ${SINCE}`.padEnd(18, ' ');
-  const cli = [
-    '<span class="mk">LiuS</span>  <span class="ac">aitechflow</span>  v2026.11',
-    '',
-    '<span class="dim">  ╭────────────────────────────────────────╮</span>',
-    `<span class="dim">  │</span>  <span class="mk">cwd</span>      aitechflow.cn               <span class="dim">│</span>`,
-    `<span class="dim">  │</span>  <span class="mk">author</span>   LiuS · 软件 / AI            <span class="dim">│</span>`,
-    `<span class="dim">  │</span>  <span class="mk">posts</span>    ${esc(postsLabel)}<span class="dim">│</span>`,
-    `<span class="dim">  │</span>  <span class="mk">status</span>   <span class="ac">still writing</span>              <span class="dim">│</span>`,
-    '<span class="dim">  ╰────────────────────────────────────────╯</span>',
-    '',
-    '<span class="dim">  ›</span> <span class="mk">cat</span> ./why.txt',
-    '  只记真实踩过的坑，以及当时为什么那样选。',
-    '',
-    `<span class="dim">  ›</span> <span class="mk">ls</span> ./posts | <span class="mk">head</span> -3`,
-    cliPosts.length
-      ? cliPosts.map(post => `  ${esc(post.date)}  ${esc(post.file)}`).join('\n')
-      : '  （还没有文章）',
-    '',
-    '<span class="dim">  ›</span> <span class="ac">▌</span>'
-  ].join('\n');
-
   return {
     year: new Date().getFullYear(),
     stats: {
@@ -237,13 +210,12 @@ hexo.extend.helper.register('hHome', function hHome() {
     cards,
     categories: catRows,
     tags: tagRows,
-    cli,
     cmdk: {
       posts: posts.map(post => ({
         t: post.title,
         href: this.url_for(post.path),
         hint: post.date.format('YYYY-MM-DD'),
-        k: [post.title, post.description || '', ...listOf(post.tags).map(tag => tag.name), ...listOf(post.categories).map(cat => cat.name)].join(' ')
+        k: [post.title, post.description || '', ...listOf(post.tags).map(tag => tag.name), ...listOf(post.categories).map(cat => cat.name), PROFILE_TITLES[post.slug]].filter(Boolean).join(' ')
       })),
       cats: categories.map(cat => ({
         id: cat.name,

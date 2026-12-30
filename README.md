@@ -26,11 +26,11 @@ npm run build
 
 - 文章：`source/_posts/`
 - 独立页面：`source/about/`、`source/projects/` 等
-- 首页（浅色极光封面 / 鼠鼠闪卡 / 文章墙）：`source/_h/home.pug`、`source/h/`、`source/img/card-front.webp`
-- 站点配置：`_config.yml`
-- Butterfly 配置：`_config.butterfly.yml`
-- 自定义样式：`source/custom.css`
-- 主题源码：`themes/hexo-theme-butterfly/`（仅首页布局改成引入 `source/_h/home.pug`）
+- 首页卡片和文章列表见 `source/_h/home.pug`、`scripts/helpers/h-home.js` 和 `source/h/`。
+- 文章和归档的样式在 `source/h/h-article.css`，站点另有 `source/custom.css`。
+- 站点配置在 `_config.yml`。当前主题名是 `hexo-theme-butterfly`，主题配置在 `themes/hexo-theme-butterfly/_config.yml`。根目录的 `_config.butterfly.yml` 不会自动覆盖这个主题。
+
+升级 Butterfly 时，先对比 `themes/hexo-theme-butterfly/` 下的定制文件。导航、文章、归档和分类标签页用了自定义模板，`scripts/helpers/` 负责归档和相关文章等内容，`source/js/main.js` 处理目录跳转和阅读模式。直接替换整个主题目录会丢失这些改动。
 
 ## 发布
 

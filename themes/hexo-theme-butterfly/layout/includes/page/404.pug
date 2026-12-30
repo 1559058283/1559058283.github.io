@@ -1,8 +1,13 @@
-- var top_img_404 = theme.error_404.background || theme.default_top_img
-
-.error-content
-  .error-img
-    img(src=url_for(top_img_404) alt='Page not found')
-  .error-info
-    h1.error_title= '404'
-    .error_subtitle= theme.error_404.subtitle || _p('error404')
+- const latest = site.posts.sort('date', -1).limit(1).data[0]
+p.missing-code 404
+h1#site-title= theme.error_404.subtitle
+p 链接可能有误，或页面已经移走。
+.page-actions
+  a(href=url_for('/')) 返回首页
+  if latest
+    a(href=url_for(config.archive_dir + '/')) 浏览归档
+if latest
+  .missing-latest
+    span 最新文章
+    time(datetime=date_xml(latest.date))= date(latest.date, 'YYYY.MM.DD')
+    a(href=url_for(latest.path))= latest.title

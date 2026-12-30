@@ -38,7 +38,26 @@ script.
 
       const scriptElement = createScriptElement(giscusConfig)
 
-      el.querySelector('#giscus-wrap').appendChild(scriptElement)
+      const target = el.querySelector('#giscus-wrap')
+      if (GLOBAL_CONFIG_SITE.pageType === 'post' || document.querySelector('#body-wrap.collection, #body-wrap.standalone')) {
+        scriptElement.addEventListener('error', () => {
+          const note = document.createElement('div')
+          note.className = 'comment-fallback'
+          note.setAttribute('role', 'status')
+          note.textContent = '评论暂时无法加载。'
+          const retry = document.createElement('button')
+          retry.type = 'button'
+          retry.textContent = '重试'
+          retry.addEventListener('click', () => {
+            note.remove()
+            scriptElement.remove()
+            loadGiscus(el, key)
+          }, { once: true })
+          note.append(retry)
+          target.append(note)
+        }, { once: true })
+      }
+      target.appendChild(scriptElement)
 
       if (isShuoshuo) {
         window.shuoshuoComment.destroyGiscus = () => {

@@ -1,4 +1,5 @@
 - const home = hHome()
+- const projects = site.pages.findOne({source: 'projects/index.md'})
 - const countOn = !!(theme.busuanzi && theme.busuanzi.enable !== false && (theme.busuanzi.site_pv || theme.busuanzi.site_uv))
 - const cardJpg = url_for('/img/card-front.jpg')
 - const avatarJpg = url_for('/img/avatar.jpg')
@@ -13,7 +14,11 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
     title aitechflow · LiuS
     meta(name="author" content=config.author || "LiuS")
     meta(name="description" content=config.description || "")
-    meta(name="theme-color" content="#f4f0e9")
+    meta(name="theme-color" content=theme.theme_color.meta_theme_color_light)
+    != inject_head_js()
+    if projects
+      script.
+        if (btf.saveToLocal.get('homeLayout') === 'projects') document.documentElement.dataset.home = 'projects';
     link(rel="icon" href=url_for("/img/favicon.ico"))
     link(rel="canonical" href=origin + "/")
     link(rel="alternate" type="application/atom+xml" title=config.title href=url_for("/atom.xml"))
@@ -23,7 +28,7 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
     meta(property="og:type" content="website")
     meta(property="og:url" content=origin + "/")
     meta(property="og:image" content=origin + cardJpg)
-    link(rel="preload" as="image" href=url_for("/img/card-front.webp") type="image/webp")
+    link(rel="preload" as="image" href=url_for("/img/card-front.webp") type="image/webp" fetchpriority="high")
     link(rel="stylesheet" href=url_for("/h/ide-shared.css"))
     link(rel="stylesheet" href=url_for("/h/g5-cards.css"))
     link(rel="stylesheet" href=url_for("/h/g6-home.css"))
@@ -38,6 +43,7 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
     noscript
       style.
         .rv,.ci,.rv-stagger{opacity:1!important;transform:none!important;filter:none!important}
+        .nav-meta,.cats,.pal-pick,#flipBtn,.flip-face.rear,.heat-strip,.vis{display:none!important}
 
   body
     .aurora-page(aria-hidden="true")
@@ -51,25 +57,47 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
         nav(aria-label="主导航")
           a.on.here(href="#cover" data-sec="cover" aria-current="page") 主页
           a(href="#posts" data-sec="posts") 文章
-          a(href="#whoami" data-sec="whoami") 关于笔者
+          if projects
+            a(href=url_for("/projects/")) 作品
+          if site.pages.findOne({source: 'about/index.md'})
+            a(href=url_for("/about/")) 关于
         span.nav-meta
-          button#cmdkBtn.cmdk-btn.mag-btn(type="button" aria-label="打开命令面板")
-            span.mg(aria-hidden="true") ⌕
+          button#cmdkBtn.cmdk-btn.mag-btn(type="button" aria-label="搜索文章、作品与命令" aria-haspopup="dialog" aria-controls="cmdk")
+            svg(width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round")
+              circle(cx="8.5" cy="8.5" r="5.7")
+              path(d="M13 13l4.5 4.5")
             span.lb 搜索
             kbd(data-mod) ⌘K
-          span.pv(title="总访问量")
+          span.pv(title="总访问量" hidden)
             i(aria-hidden="true") ◷
             if countOn
               b#busuanzi_value_site_pv –
             else
               b –
-          button#theme.nav-th(type="button" aria-label="切换主题") ◐
+          button#theme.nav-th(type="button" aria-label="深色模式" aria-pressed="false") ◐
 
     section#cover.sec-cover
+      if projects
+        .home-layout(role="group" aria-label="首页主题" hidden)
+          button(type="button" data-layout="blog") 阅读版
+          button(type="button" data-layout="projects") 作品集
       .wash-aur(aria-hidden="true")
       .wash(aria-hidden="true")
       .cli(aria-hidden="true")
-        != home.cli
+        span.mk LiuS
+        |   #[span.ac aitechflow]
+        span.term-box
+          | #[span.mk cwd     ] aitechflow.cn
+          | #[span.mk author  ] LiuS · 软件 / AI
+          | #[span.mk posts   ] #{home.stats.posts} · since #{home.stats.since}
+          | #[span.mk status  ] #[span.ac still writing]
+        |   › #[span.mk cat] ./why.txt
+        |   只记真实踩过的坑，以及当时为什么那样选。
+        |
+        |   › #[span.mk ls] ./posts | #[span.mk head] -3
+        each item in home.cards.slice(0,3)
+          = "\n  " + item.date + "  " + item.href.split('/').filter(Boolean).pop() + ".md"
+        | #{'\n\n'}  › #[span.ac ▌]
       .cvr
         p.eye.ci.c1
           i
@@ -78,35 +106,23 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
           h1
             != '<span class="br">&lt;</span>aitechflow<span class="us">_</span><span class="br">&gt;</span><span class="cur" aria-hidden="true"></span>'
         p.sub.ci.c3
-          | 我是 
-          b LiuS
-          | ，软件开发，也做 AI 工程。写 AI Coding、Agent 和企业 AI 落地。
-        p.mt.ci.c3 2025.04 至今 · 只记真实踩过的坑
-        .cv-stats.ci.c4
-          div
-            b(data-to=home.stats.posts) 0
-            span 篇文章
-          div
-            if countOn
-              b(data-mirror="busuanzi_value_site_pv") –
-            else
-              b –
-            span 总访问
-          div
-            if countOn
-              b#busuanzi_value_site_uv –
-            else
-              b –
-            span 访客数
-          div
-            b(data-to=home.stats.tags) 0
-            span 个标签
-        .acts.ci.c5
-          a.pri(href="#posts") 看最近写的
+          span 我是 #[b LiuS]，做软件开发。
+          span 写 AI Coding、Agent 和企业 AI 落地。
+        p.mt.ci.c3 #{home.stats.since} 至今　·　#{home.stats.posts} 篇文章　·　#{home.stats.tags} 个标签
+        .acts.ci.c4
+          a.pri(href="#posts") 全部文章
           a(href="#whoami") 我是谁
-      .cue.ci.c5(aria-hidden="true")
-        span.ln
-        | SCROLL
+        if home.cards.length
+          a.fresh.ci.c5(href=home.cards[0].href)
+            small 最新
+            span= home.cards[0].title
+            i(aria-hidden="true") →
+
+      if projects
+        template#projects-layout
+          .standalone.type-projects
+            #page
+              #article-container!= projects.content
 
     .flow-tail(aria-hidden="true")
 
@@ -117,6 +133,13 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
           h2 我是
             em 谁
           span.rule
+        noscript
+          .author-intro
+            p 我是 LiuS，做软件开发，也写 AI 工程里的排查记录。
+            if site.pages.findOne({source: 'about/index.md'})
+              a(href=url_for("/about/")) 关于与联系
+            if projects
+              a(href=url_for("/projects/")) 作品集
         .who(data-stagger-group="")
           .flip.rv-stagger#flip
             .flip-in
@@ -138,7 +161,7 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
                       button(type="button" role="tab" aria-selected="false" data-f="skills") Skills
                       button(type="button" role="tab" aria-selected="false" data-f="timeline") timeline
                       button(type="button" role="tab" aria-selected="false" data-f="contact") contact
-                    button#copy.cp(type="button" aria-label="复制") ⧉
+                    button#copy.cp(type="button" aria-live="polite" title="复制当前文件") 复制
                   .bd
                     .idrow
                       img(src=url_for("/img/avatar.webp") alt="LiuS 的头像" onerror="this.onerror=null;this.src='" + avatarJpg + "'")
@@ -201,7 +224,7 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
                 .r
                   span 总访客
                   if countOn
-                    b(data-mirror="busuanzi_value_site_uv") –
+                    b#busuanzi_value_site_uv –
                   else
                     b –
                 .r
@@ -238,7 +261,7 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
           .ht-head
             h3 写作活跃
               span.ln
-            .ht-meta#heatMeta 过去 12 个月
+            .ht-meta#heatMeta 近 53 周
           #heat
 
     section#posts.sec-posts
@@ -248,7 +271,8 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
           h2 写过
             em 什么
           span.rule
-          a.rt(href=url_for("/archives/")) 全部归档 →
+          if home.totalPosts
+            a.rt(href=url_for("/archives/")) 全部归档 →
         .cats.rv-stagger(role="group" aria-label="分类筛选")
           button(type="button" data-c="all" aria-pressed="true")
             | 全部
@@ -294,37 +318,44 @@ html(lang=config.language || 'zh-CN' data-theme="light" data-pal="dawn")
             span.cur(aria-hidden="true")
           p.meta
             span LiuS · 软件开发 / AI 工程
-            span 在写
-            span since 2025.04
+            span 从 2025.04 写起
+          .pal-pick(role="group" aria-label="色系切换")
+            button.p-dawn(type="button" data-p="dawn" aria-pressed="true") 晨光
+            button.p-celadon(type="button" data-p="celadon" aria-pressed="false") 青瓷
+            button.p-dusk(type="button" data-p="dusk" aria-pressed="false") 晚樱
         .cols
           div
             h4 SITE
-            a(href=url_for("/archives/")) 文章归档
+            if home.totalPosts
+              a(href=url_for("/archives/")) 文章归档
             a(href=url_for("/categories/")) 分类
             a(href=url_for("/tags/")) 标签
+            if projects
+              a(href=url_for("/projects/")) 作品集
+            if site.pages.findOne({source: 'about/index.md'})
+              a(href=url_for("/about/")) 关于与联系
           div
             h4 CONTACT
             a.mag-btn(href="https://github.com/1559058283" target="_blank" rel="noopener") GitHub ↗
             a.mag-btn(href="mailto:lswyyj@163.com") 邮箱
             a.mag-btn(href=url_for("/atom.xml")) RSS 订阅
-          .cr
-            span © 2025–#{home.year} LiuS
-            span Hexo + Butterfly
-            span.r
-              a(href="https://aitechflow.cn") aitechflow.cn
+        .cr
+          span © 2025–#{home.year} LiuS
+          span Hexo + Butterfly
+          span.r
+            a(href="https://aitechflow.cn") aitechflow.cn
 
-    .pal-pick(role="group" aria-label="色系切换")
-      button.p-dawn(type="button" data-p="dawn" aria-pressed="true" title="晨光" aria-label="晨光")
-      button.p-celadon(type="button" data-p="celadon" aria-pressed="false" title="青瓷" aria-label="青瓷")
-      button.p-dusk(type="button" data-p="dusk" aria-pressed="false" title="晚樱" aria-label="晚樱")
-
-    #cmdkMask.cmdk-mask(aria-hidden="true")
-    #cmdk.cmdk(role="dialog" aria-modal="true" aria-label="命令面板")
+    dialog#cmdk.cmdk(aria-label="搜索文章、作品与命令")
       .cmdk-in
         span.pr(aria-hidden="true") ›
-        input#cmdkInput(placeholder="搜索文章、跳转段落、切换色系…" autocomplete="off" spellcheck="false")
-        kbd esc
-      #cmdkList.cmdk-list(role="listbox" aria-label="命令结果")
+        input#cmdkInput(role="combobox" aria-label="搜索文章、作品与命令" aria-controls="cmdkList" aria-autocomplete="list" aria-expanded="false" placeholder="搜文章、作品或命令…" autocomplete="off" spellcheck="false" autofocus)
+        button#cmdkClose(type="button") 取消
+      #cmdkList.cmdk-list(role="listbox" aria-label="搜索结果" tabindex="-1")
+      .cmdk-empty(hidden)
+        p(role="status")
+        button(type="button") 文章
+        button(type="button") 作品
+        button(type="button") 记忆
       .cmdk-foot
         span
           b ↑↓

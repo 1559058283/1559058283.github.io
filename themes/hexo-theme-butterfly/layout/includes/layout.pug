@@ -1,4 +1,9 @@
 - var globalPageType = getPageType(page, is_home)
+- const collection = ['archive', 'category', 'tag', 'categories', 'tags'].includes(globalPageType)
+- const subpages = ['about','projects','comments','link']
+- const isInfo = globalPageType === 'page' && subpages.includes(page.path.split('/')[0])
+- const standalone = isInfo || page.type === '404'
+- if (standalone) page.aside = false
 - var htmlClassHideAside = theme.aside.enable && theme.aside.hide ? 'hide-aside' : ''
 - page.aside = globalPageType === 'archive' ? theme.aside.display.archive: globalPageType === 'category' ? theme.aside.display.category : globalPageType === 'tag' ? theme.aside.display.tag : page.aside
 - var hideAside = !theme.aside.enable || page.aside === false ? 'hide-aside' : ''
@@ -10,7 +15,15 @@ html(lang=config.language data-theme=theme.display_mode class=htmlClassHideAside
   head
     include ./head.pug
   body
-    !=partial('includes/loading/index', {}, {cache: true})
+    noscript
+      style.
+        #loading-box, #rightside, #nav #toggle-menu, #page-theme { display: none !important; }
+        #nav { opacity: 1; }
+        #nav #menus .menus_items i { display: none; }
+        #nav #menus .menus_item { padding-left: 8px; }
+        @media (max-width: 480px) { #nav .site { display: none; } }
+    if !standalone
+      !=partial('includes/loading/index', {}, {cache: true})
 
     if theme.background
       if !Array.isArray(theme.background)
@@ -39,7 +52,7 @@ html(lang=config.language data-theme=theme.display_mode class=htmlClassHideAside
 
     !=partial('includes/sidebar', {}, {cache: true})
 
-    #body-wrap(class=pageType)
+    #body-wrap(class=[pageType, {collection, standalone}])
       include ./header/index.pug
 
       main#content-inner.layout(class=hideAside)

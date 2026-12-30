@@ -39,8 +39,8 @@
   transition:transform .42s cubic-bezier(.22,1,.36,1);}
 .flip-btn:hover .ic{transform:rotate(-135deg);}
 .flip.back .flip-btn{
-  color:#b84f12;
-  background:rgba(200,90,23,.12);
+  color:#f0b77e;
+  background:#3c2c24;
   border-color:rgba(184,79,18,.38);}
 .flip.back .flip-btn .ic{transform:rotate(180deg);}
 .flip.back .flip-btn:hover .ic{transform:rotate(45deg);}
@@ -68,7 +68,7 @@ html[data-theme='dark'] .flip-btn:focus-visible{outline-color:#f0a168;}
     inset 0 1px 0 rgba(255,255,255,.7);
   transform-style:preserve-3d;
   transition:transform .3s cubic-bezier(.22,1,.36,1),filter .34s cubic-bezier(.22,1,.36,1);}
-.pcard-poke:active{transform:scale(.99);}
+.pcard-poke[role="button"]:active{transform:scale(.99);}
 .pcard-poke:focus-visible{outline:2px solid #b84f12;outline-offset:6px;border-radius:14px;}
 html[data-theme='dark'] .pcard-poke:focus-visible{outline-color:#f0a168;}
 
@@ -167,6 +167,9 @@ html[data-theme='dark'] .pcard-poke.full-art:focus-visible{
 
 /* ===== 背面：代码窗口撑满 ===== */
 .flip-face.rear .cwin{height:100%;}
+.flip.no-cover .front,.flip.no-cover .flip-btn{display:none;}
+.flip.no-cover .flip-in{transform:none;transition:none;}
+.flip.no-cover .rear{position:static;transform:none;margin:0;}
 
 @media (max-width:1000px){
   .pcard-poke{max-width:340px;}
@@ -178,7 +181,7 @@ html[data-theme='dark'] .pcard-poke.full-art:focus-visible{
   /* 手机不翻面，改成上下堆叠 */
   .flip-face.rear{position:static;transform:none;margin-top:16px;}
   .flip-btn{display:none;}
-  .pcard-poke{max-width:320px;}
+  .pcard-poke{max-width:320px;cursor:default;}
 }
 @media (prefers-reduced-motion:reduce){
   .pcard-poke.nudge{animation:none;}

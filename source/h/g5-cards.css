@@ -70,7 +70,7 @@
   transition:color .18s,border-color .18s,background .18s;}
 .cats button:hover{color:var(--ink);border-color:var(--ink3);}
 .cats button[aria-pressed="true"]{color:#fff;background:var(--kw);border-color:var(--kw);}
-.cats button .n{font-family:var(--mono);font-size:10px;opacity:.65;margin-left:5px;}
+.cats button .n{font-family:var(--mono);font-size:12px;margin-left:5px;}
 
 /* ===== 文章卡片墙 ===== */
 .wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;}
@@ -79,8 +79,8 @@
   background:var(--gl3);
   -webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);
   transition:transform .28s cubic-bezier(.25,.8,.3,1),box-shadow .28s ease,background .3s;}
-.pcard:focus-visible{outline:2px solid var(--kw);outline-offset:3px;}
-.pcard:is(:hover,:focus-visible){transform:translateY(-4px);
+.pcard:has(> a:focus-visible){outline:2px solid var(--kw);outline-offset:3px;}
+.pcard:is(:hover,:focus-within){transform:translateY(-4px);
   box-shadow:
     0 0 0 1px color-mix(in srgb,var(--kw) 34%,transparent),
     0 4px 10px color-mix(in srgb,var(--kw) 8%,rgba(44,32,20,.08)),
@@ -97,24 +97,24 @@
 .cv::before{content:"";position:absolute;inset:0;
   background:var(--cvbg);opacity:.72;transition:opacity .28s ease;}
 html[data-theme='dark'] .cv::before{opacity:.62;}
-.pcard:is(:hover,:focus-visible) .cv::before{opacity:.8;}
-html[data-theme='dark'] .pcard:is(:hover,:focus-visible) .cv::before{opacity:.72;}
+.pcard:is(:hover,:focus-within) .cv::before{opacity:.8;}
+html[data-theme='dark'] .pcard:is(:hover,:focus-within) .cv::before{opacity:.72;}
 .cv .wm{position:relative;z-index:1;font-family:var(--mono);font-weight:700;
   font-size:52px;letter-spacing:-.04em;color:rgba(255,255,255,.22);
   text-transform:uppercase;user-select:none;
   transition:transform .36s cubic-bezier(.22,.8,.26,1),color .28s ease;}
-.pcard:is(:hover,:focus-visible) .cv .wm{transform:scale(1.045) translateY(-2px);
+.pcard:is(:hover,:focus-within) .cv .wm{transform:scale(1.045) translateY(-2px);
   color:rgba(255,255,255,.32);}
 .pcard.hero .cv .wm{font-size:72px;}
 /* 徽章：分类 + 图标 */
 .cv .bg{position:absolute;z-index:2;left:13px;top:12px;display:flex;align-items:center;
-  gap:7px;padding:4px 10px;border-radius:999px;font-size:11.5px;color:#fff;
+  gap:7px;padding:4px 10px;border-radius:999px;font-size:12px;color:#fff;
   background:rgba(0,0,0,.26);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   border:1px solid rgba(255,255,255,.22);}
 .cv .bg .ic{font-size:12px;}
 /* 右上：阅读时长 */
 .cv .mn{position:absolute;z-index:2;right:13px;top:12px;font-family:var(--mono);
-  font-size:10.5px;color:#fff;padding:3px 9px;border-radius:999px;
+  font-size:12px;color:#fff;padding:3px 9px;border-radius:999px;
   background:rgba(0,0,0,.26);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
 /* NEW 角标 */
 .cv .nw{position:absolute;z-index:2;right:13px;bottom:12px;font-family:var(--mono);
@@ -125,16 +125,17 @@ html[data-theme='dark'] .pcard:is(:hover,:focus-visible) .cv::before{opacity:.72
   background:linear-gradient(transparent 52%,rgba(0,0,0,.14));}
 
 .pcard .txt{padding:15px 17px 16px;display:flex;flex-direction:column;flex:1;}
+.pcard .tt,.pcard .ex{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
 .pcard .tt{font-size:16.5px;font-weight:600;line-height:1.5;letter-spacing:-.01em;
   transition:color .18s;}
-.pcard:is(:hover,:focus-visible) .tt{color:var(--kw);}
+.pcard:is(:hover,:focus-within) .tt{color:var(--kw);}
 .pcard .ex{margin-top:6px;font-size:13px;color:var(--ink2);line-height:1.75;flex:1;}
 .pcard .ft{display:flex;align-items:center;gap:12px;margin-top:13px;padding-top:11px;
-  border-top:1px solid var(--ed2);font-family:var(--mono);font-size:10.5px;color:var(--ink3);}
+  border-top:1px solid var(--ed2);font-family:var(--mono);font-size:12px;color:var(--ink2);}
 .pcard .ft .g{display:flex;align-items:center;gap:5px;}
 .pcard .ft .rt{margin-left:auto;color:var(--kw);font-family:var(--ui);font-size:12px;}
 .pcard .ft .rt .ar{display:inline-block;transition:transform .2s;}
-.pcard:is(:hover,:focus-visible) .ft .rt .ar{transform:translateX(4px);}
+.pcard:is(:hover,:focus-within) .ft .rt .ar{transform:translateX(4px);}
 
 .wall-more{display:flex;justify-content:center;margin-top:22px;}
 .wall-more a{padding:9px 24px;border-radius:999px;font-size:13.5px;color:var(--ink2);
@@ -221,24 +222,20 @@ html[data-theme='dark'] .pcard:is(:hover,:focus-visible) .cv::before{opacity:.72
   .pcard.hero .cv .wm{font-size:52px;}
   .pcard.hero .tt{font-size:17.5px;}
   .rail{grid-template-columns:1fr;}
-  /* 分类条横向滑动，不换行堆高 */
-  .cats{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
-    padding-bottom:3px;margin-bottom:14px;
-    -webkit-overflow-scrolling:touch;}
-  .cats::-webkit-scrollbar{display:none;}
+  .cats{gap:6px;margin-bottom:14px;}
   .cats .lb{display:none;}
-  .cats button{padding:6px 13px;font-size:12.5px;flex:none;}
+  .cats button{min-height:40px;padding:6px 13px;font-size:12.5px;max-width:100%;overflow-wrap:anywhere;}
 }
 @media (max-width:600px){
   .cv{height:118px;}
   .cv .wm{font-size:44px;}
-  .cv .bg{left:10px;top:10px;padding:3px 9px;font-size:11px;}
-  .cv .mn{right:10px;top:10px;font-size:10px;padding:2px 8px;}
+  .cv .bg{left:10px;top:10px;padding:3px 9px;}
+  .cv .mn{right:10px;top:10px;padding:2px 8px;}
   .cv .nw{right:10px;bottom:10px;}
   .pcard .txt{padding:13px 14px 14px;}
   .pcard .tt{font-size:15.5px;}
   .pcard .ex{font-size:12.5px;margin-top:5px;}
-  .pcard .ft{margin-top:11px;padding-top:10px;gap:10px;font-size:10px;}
+  .pcard .ft{margin-top:11px;padding-top:10px;gap:10px;}
   /* 触屏没有 hover，改成按下反馈 */
   .pcard:active{transform:scale(.985);}
   .wall-more a{padding:10px 22px;}
@@ -252,16 +249,15 @@ html[data-theme='dark'] .pcard:is(:hover,:focus-visible) .cv::before{opacity:.72
 
 /* ===== 卡片墙聚焦退让 ===== */
 @media (hover:hover) and (pointer:fine){
-  .wall:has(.pcard:is(:hover,:focus-visible)) .pcard:not(:hover):not(:focus-visible):not(.hide){
-    opacity:.68;
+  .wall:has(.pcard:is(:hover,:focus-within)) .pcard:not(:hover):not(:focus-within){
     transform:scale(.992);
   }
 }
 @media (prefers-reduced-motion:reduce){
-  .pcard:is(:hover,:focus-visible){transform:none;}
-  .pcard:is(:hover,:focus-visible) .cv .wm{transform:none;}
-  .pcard:is(:hover,:focus-visible) .ft .rt .ar{transform:none;}
-  .wall:has(.pcard:is(:hover,:focus-visible)) .pcard:not(:hover):not(:focus-visible):not(.hide){
+  .pcard:is(:hover,:focus-within){transform:none;}
+  .pcard:is(:hover,:focus-within) .cv .wm{transform:none;}
+  .pcard:is(:hover,:focus-within) .ft .rt .ar{transform:none;}
+  .wall:has(.pcard:is(:hover,:focus-within)) .pcard:not(:hover):not(:focus-within){
     transform:none;
   }
 }

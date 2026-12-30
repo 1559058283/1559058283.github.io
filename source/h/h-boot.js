@@ -1,32 +1,37 @@
-/* 首页启动：代码页签、主题、滚动显现、封面数字、色系、导航跟随、访问量镜像。 */
+/* 首页启动：代码页签、主题、滚动显现、色系、导航跟随、访问量镜像。 */
 initTabs({ keys: ['about', 'skills', 'timeline', 'contact'], mount: '#panes', defaultKey: 'about' });
 initTheme();
 initReveal();
 
 const nav = document.getElementById('top');
 const cover = document.getElementById('cover');
+const layouts = cover?.querySelector('.home-layout');
+if (layouts) {
+  const root = document.documentElement;
+  const blog = cover.querySelector('.cvr');
+  const projects = cover.querySelector('#projects-layout').content.firstElementChild;
+  function showLayout(name) {
+    if (name === 'projects') blog.replaceWith(projects);
+    else if (projects.isConnected) projects.replaceWith(blog);
+    root.dataset.home = name;
+    for (const button of layouts.children) {
+      button.setAttribute('aria-pressed', String(button.dataset.layout === name));
+    }
+  }
+  showLayout(root.dataset.home || 'blog');
+  layouts.hidden = false;
+  layouts.addEventListener('click', event => {
+    const name = event.target.dataset.layout;
+    if (!name) return;
+    showLayout(name);
+    btf.saveToLocal.set('homeLayout', name, 365);
+  });
+}
 if (nav && cover) {
   new IntersectionObserver(([en]) => {
     nav.classList.toggle('solid', !en.isIntersecting);
   }, { threshold: .35 }).observe(cover);
 }
-
-const fmt = n => n.toLocaleString('en-US');
-function countUp(el) {
-  const to = +el.dataset.to;
-  if (!Number.isFinite(to)) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(to); return; }
-  const dur = 1100, t0 = performance.now();
-  const tick = now => {
-    const p = Math.min((now - t0) / dur, 1);
-    el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3))));
-    if (p < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-document.querySelectorAll('.cv-stats b[data-to]').forEach((el, i) => {
-  setTimeout(() => countUp(el), 650 + i * 110);
-});
 
 const picks = document.querySelectorAll('.pal-pick button');
 picks.forEach(b => b.addEventListener('click', () => {
@@ -50,25 +55,58 @@ if (aur && !reduceM && matchMedia('(hover:hover)').matches) {
 
 if (nav) {
   const navLinks = [...nav.querySelectorAll('nav a[data-sec]')];
-  const sections = navLinks.map(a => ({
-    el: document.getElementById(a.dataset.sec),
-    a
-  })).filter(s => s.el);
-  const spy = new IntersectionObserver(es => {
-    const visible = es.filter(e => e.isIntersecting)
-      .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-    if (!visible.length) return;
-    const hit = sections.find(s => s.el === visible[0].target);
-    if (!hit) return;
+  // In compact mode the brand takes over the home link's name and current state.
+  const menu = nav.querySelector('nav');
+  const brand = nav.querySelector('.bd');
+  const brandName = brand.getAttribute('aria-label');
+  const home = navLinks.find(a => a.dataset.sec === 'cover');
+  function fitMenu() {
+    menu.classList.remove('compact');
+    const compact = menu.scrollWidth > menu.clientWidth;
+    if (compact && document.activeElement === home) brand.focus({ preventScroll: true });
+    menu.classList.toggle('compact', compact);
+    brand.setAttribute('aria-label', compact ? brandName + ' · ' + home.textContent : brandName);
+    syncSection();
+  }
+
+  // Match the section at the reading line, even if a long section never fills a quarter of its own height.
+  const sections = [...document.querySelectorAll('body > section[id]')].reverse()
+    .filter(el => navLinks.some(a => a.dataset.sec === el.id));
+  const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  let current, aligned;
+  function syncSection() {
+    const line = nav.offsetHeight + 16;
+    const section = sections.find(el => el.getBoundingClientRect().top <= line);
+    if (!section) return;
+    // Follow an aligned heading through reflow, but release it as soon as the reader scrolls away.
+    if (aligned?.y !== scrollY) {
+      aligned = section !== cover && Math.abs(section.getBoundingClientRect().top - inset) <= 1
+        ? { section, y: scrollY } : null;
+    }
+    const target = section === cover && menu.classList.contains('compact')
+      ? brand : navLinks.find(a => a.dataset.sec === section.id);
+    if (target === current) return;
+    current = target;
+    if (current === brand) brand.setAttribute('aria-current', 'page');
+    else brand.removeAttribute('aria-current');
     navLinks.forEach(a => {
-      const on = a === hit.a;
+      const on = a === current;
       a.classList.toggle('here', on);
       a.classList.toggle('on', on);
       if (on) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
-  }, { threshold: [.25, .45, .6] });
-  sections.forEach(s => spy.observe(s.el));
+  }
+  fitMenu();
+  document.fonts?.ready.then(fitMenu);
+  window.addEventListener('resize', () => {
+    if (aligned) {
+      aligned.section.scrollIntoView({ behavior: 'instant' });
+      aligned.y = scrollY;
+    }
+    fitMenu();
+  });
+  window.addEventListener('scroll', syncSection, { passive: true });
 }
 
 function watchStat(id) {
@@ -83,6 +121,7 @@ function watchStat(id) {
     const text = Number.isFinite(n) ? n.toLocaleString('en-US') : raw;
     busy = true;
     if (src.textContent !== text) src.textContent = text;
+    if (id === 'busuanzi_value_site_pv') src.parentElement.hidden = false;
     document.querySelectorAll(`[data-mirror="${id}"]`).forEach(el => {
       if (el.textContent !== text) el.textContent = text;
     });

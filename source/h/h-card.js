@@ -14,6 +14,42 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canHover = matchMedia('(hover:hover)').matches;
   const btn = document.getElementById('flipBtn');
+  const stacked = matchMedia('(max-width:760px)');
+  const rear = flip.querySelector('.rear');
+  function syncFaces() {
+    const back = flip.classList.contains('back');
+    const canFlip = !stacked.matches && !flip.classList.contains('no-cover');
+    rear.inert = canFlip && !back;
+    card.inert = canFlip && back;
+    if (!canFlip) {
+      card.removeAttribute('tabindex');
+      card.removeAttribute('role');
+      card.removeAttribute('aria-label');
+    } else {
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', '鼠鼠 LiuS 收藏卡，按回车翻到代码');
+    }
+  }
+  syncFaces();
+  stacked.addEventListener('change', syncFaces);
+
+  // The inline handler retries JPEG first. Only retire a control after both sources fail.
+  for (const img of flip.querySelectorAll('img')) {
+    const failed = () => {
+      if (!img.complete || img.naturalWidth || img.onerror) return;
+      if (!card.contains(img)) {
+        img.hidden = true;
+        return;
+      }
+      const focused = document.activeElement === card || document.activeElement === btn;
+      flip.classList.add('no-cover');
+      syncFaces();
+      if (focused) rear.querySelector('[aria-selected=true]')?.focus({ preventScroll: true });
+    };
+    img.addEventListener('error', failed);
+    failed();
+  }
 
   /* 虹彩 + 高光 + 3D 倾斜 */
   if (canHover && !reduce) {
@@ -48,7 +84,11 @@
 
   /* 翻面：按钮优先，stopPropagation 避免与卡面 click 打架 */
   const toggle = () => {
+    if (stacked.matches || flip.classList.contains('no-cover')) return;
+    const fromCard = document.activeElement === card;
     flip.classList.toggle('back');
+    syncFaces();
+    if (fromCard) rear.querySelector('[aria-selected=true]')?.focus({ preventScroll: true });
     card.style.transform = '';
     card.classList.remove('nudge');
     const back = flip.classList.contains('back');
@@ -71,16 +111,13 @@
     if (btn && (e.target === btn || btn.contains(e.target))) return;
     toggle();
   });
-  card.setAttribute('tabindex', '0');
-  card.setAttribute('role', 'button');
-  card.setAttribute('aria-label', '鼠鼠 LiuS 收藏卡，按回车翻到代码');
   card.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
   });
 
   if (!reduce) {
     const io = new IntersectionObserver(([en]) => {
-      if (en.isIntersecting) { card.classList.add('nudge'); io.disconnect(); }
+      if (en.isIntersecting && !stacked.matches) { card.classList.add('nudge'); io.disconnect(); }
     }, { threshold: .5 });
     io.observe(card);
   }

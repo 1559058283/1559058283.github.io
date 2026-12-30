@@ -9,8 +9,21 @@ block content
       - commentsJsLoad = true
       !=partial('includes/third-party/comments/index', {}, {cache: true})
 
+  - const intro = isInfo && page.source === 'about/index.md' && /^<h2\b/.test(page.content)
+  - const copy = intro ? page.content.replace(/^<h2\b/, '<h1').replace('</h2>', '</h1>').replace('写 AI Coding', '写&nbsp;AI&nbsp;Coding') : page.content
   #page(class=noCardLayout)
-    if top_img === false && page.title
+    if isInfo
+      nav.collection-nav#site-title(aria-label="个人与交流")
+        .collection-tabs
+          each slug in subpages
+            - const target = site.pages.findOne({source: slug + '/index.md'})
+            if target
+              a(href=url_for('/' + slug + '/') aria-current=page.path === target.path ? "page" : null)=target.title
+      if intro && theme.avatar.img
+        img.info-avatar(src=url_for(theme.avatar.img) alt="" width="56" height="56")
+      if !/<h1\b/i.test(copy)
+        h1= page.title
+    else if top_img === false && page.title && page.type !== '404'
       .page-title= page.title
 
     case page.type
@@ -19,6 +32,12 @@ block content
         +commentLoad
       when 'link'
         include includes/page/flink.pug
+        if isInfo
+          .page-actions
+            if site.pages.findOne({source: 'comments/index.md'})
+              a(href=url_for('/comments/#post-comment')) 去留言
+            if site.pages.findOne({source: 'about/index.md'})
+              a(href=url_for('/about/#联系')) 联系作者
         +commentLoad
       when 'categories'
         include includes/page/categories.pug
@@ -30,3 +49,9 @@ block content
       default
         include includes/page/default-page.pug
         +commentLoad
+  if isInfo
+    - const sections = toc(copy, {min_depth:2, max_depth:2, list_number:false})
+    if sections
+      nav.info-sections(aria-label="本页目录")
+        span 本页目录
+        !=sections

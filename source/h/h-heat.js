@@ -8,10 +8,6 @@
     byDay[p.d].push(p.t || '未命名');
   });
 
-  function parseYMD(s) {
-    const [y, m, d] = s.split('-').map(Number);
-    return new Date(y, m - 1, d);
-  }
   function fmtYMD(dt) {
     const y = dt.getFullYear();
     const m = String(dt.getMonth() + 1).padStart(2, '0');
@@ -67,42 +63,43 @@
       return mon.getMonth() !== weeks[wi - 1][0].getMonth() ? mon.getMonth() : -1;
     });
 
-    const yearAgo = new Date(end);
-    yearAgo.setFullYear(yearAgo.getFullYear() - 1);
-    const recent = POSTS.filter(p => parseYMD(p.d) >= yearAgo && parseYMD(p.d) <= end).length;
-    if (meta) meta.innerHTML = `过去 12 个月 · <b>${recent}</b> 篇`;
-
-    const monthsRow = monthLabels.map(m =>
-      m < 0 ? '<span aria-hidden="true"></span>' : `<span>${MONTHS[m]}</span>`
-    ).join('');
+    const monthsRow = monthLabels.map((m, i) => {
+      if (m < 0 || (i === 0 && (monthLabels[1] >= 0 || monthLabels[2] >= 0))) return '';
+      const endLabel = i >= weeks.length - 2;
+      return `<span class="${endLabel ? 'end' : ''}" style="grid-column:${Math.min(i + 1, weeks.length - 1)} / span 2">${MONTHS[m]}</span>`;
+    }).join('');
     const dayLabels = ['一', '二', '三', '四', '五', '六', '日'];
     const labelCol = dayLabels.map((lb, i) =>
       (i === 0 || i === 2 || i === 4) ? `<span>${lb}</span>` : '<span class="hid" aria-hidden="true"></span>'
     ).join('');
 
+    let recent = 0;
     const cells = weeks.map(week => {
       const col = week.map(dt => {
         const ymd = fmtYMD(dt);
-        const titles = byDay[ymd] || [];
-        const n = titles.length;
         const future = dt > end;
-        const lv = future ? 0 : level(n);
+        const titles = future ? [] : byDay[ymd] || [];
+        const n = titles.length;
+        recent += n;
+        const lv = level(n);
         const tip = esc(tipText(ymd, titles));
         const cls = ['heat-cell', future ? 'fut' : '', n ? 'has' : ''].filter(Boolean).join(' ');
-        return `<button type="button" class="${cls}" data-d="${ymd}" data-lv="${lv}" data-tip="${tip}" aria-label="${tip}"></button>`;
+        return `<button type="button" class="${cls}" tabindex="-1"${future ? ' disabled' : ''} data-d="${ymd}" data-lv="${lv}" data-tip="${tip}" aria-label="${tip}"></button>`;
       }).join('');
       return `<div class="heat-week">${col}</div>`;
     }).join('');
 
+    if (meta) meta.innerHTML = `近 53 周 · <b>${recent}</b> 篇`;
     root.innerHTML = `
       <div class="heat-wrap">
         <div class="heat-ylabels" aria-hidden="true">${labelCol}</div>
         <div class="heat-body">
           <div class="heat-months">${monthsRow}</div>
-          <div class="heat-grid" role="img" aria-label="写作活跃热力图">${cells}</div>
+          <div class="heat-grid" role="group" aria-label="写作日历，上下选日期，左右换周，Home 和 End 到首末日">${cells}</div>
         </div>
       </div>
       <div class="heat-foot">
+        <span class="heat-hint">左右滑动看往期</span>
         <div class="heat-legend" aria-hidden="true">
           <span>少</span>
           <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>
@@ -119,37 +116,144 @@
       tip.hidden = true;
       document.body.appendChild(tip);
     }
+    const header = document.getElementById('top');
+    const published = root.querySelectorAll('.heat-cell.has');
     const showTip = el => {
       const text = el.getAttribute('data-tip') || '';
       const ymd = el.getAttribute('data-d') || '';
       const titles = (byDay[ymd] || []);
       const n = titles.length;
+      // 浮层只展示摘要，按钮的 aria-label 保留当天全部标题。
+      const shown = titles.slice(0, innerHeight < 480 ? 1 : 3);
+      const more = n > shown.length ? `<div class="d">另有 ${n - shown.length} 篇</div>` : '';
       tip.innerHTML = n
-        ? `<div class="d">${esc(ymd)}</div><div class="n">${n} 篇</div><ul>${titles.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+        ? `<div class="d">${esc(ymd)}</div><div class="n">${n} 篇</div><ul>${shown.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${more}`
         : `<div class="d">${esc(text)}</div>`;
       tip.hidden = false;
       tip.classList.add('show');
+      tip.classList.remove('short');
       const er = el.getBoundingClientRect();
-      let left = er.left + er.width / 2;
-      const top = er.top - 8;
-      tip.style.left = left + 'px';
-      tip.style.top = top + 'px';
-      requestAnimationFrame(() => {
-        const tr = tip.getBoundingClientRect();
-        if (tr.left < 8) left += 8 - tr.left;
-        if (tr.right > innerWidth - 8) left -= tr.right - (innerWidth - 8);
-        tip.style.left = left + 'px';
-      });
+      const above = er.top - header.offsetHeight;
+      const below = innerHeight - er.bottom;
+      // Keep nearby publication dates visible when choosing a side.
+      let up = above, down = below;
+      if (n) {
+        const area = scroller.getBoundingClientRect();
+        const reach = tip.offsetWidth;
+        for (const cell of published) {
+          const r = cell.getBoundingClientRect();
+          if (r.right <= area.left || r.left >= area.right || Math.abs(r.left - er.left) > reach) continue;
+          if (r.bottom <= er.top) up = Math.min(up, er.top - r.bottom);
+          if (r.top >= er.bottom) down = Math.min(down, r.top - er.bottom);
+        }
+        if (innerHeight < 480 || Math.max(up, down) < tip.offsetHeight + 8) {
+          tip.classList.add('short');
+          if (innerWidth < 420 && ymd.startsWith(end.getFullYear() + '-')) {
+            tip.querySelector('.d').textContent = ymd.slice(5);
+          }
+        }
+      }
+      const gap = tip.classList.contains('short') ? 4 : 8;
+      const height = tip.offsetHeight;
+      const half = tip.offsetWidth / 2;
+      const center = Math.max(half + 8, Math.min(er.left + er.width / 2, innerWidth - half - 8));
+      const placeBelow = above < height + gap || (up < height + gap && down > up && below >= height + gap);
+      tip.style.left = center + 'px';
+      tip.style.top = (placeBelow ? er.bottom + gap + height : er.top - gap) + 'px';
     };
     const hideTip = () => {
       tip.classList.remove('show');
       tip.hidden = true;
     };
-    root.querySelectorAll('.heat-cell[data-d]').forEach(el => {
-      el.addEventListener('pointerenter', () => showTip(el));
-      el.addEventListener('pointerleave', hideTip);
-      el.addEventListener('focus', () => showTip(el));
-      el.addEventListener('blur', hideTip);
+    const scroller = root.querySelector('.heat-body');
+    const days = [...root.querySelectorAll('.heat-cell:enabled')];
+    let current = days.filter(day => day.classList.contains('has')).pop() || days.at(-1);
+    current.tabIndex = 0;
+    scroller.scrollLeft = scroller.scrollWidth;
+
+    // 横滑时只显示完整的月标，避免「12月」在左侧被截成「2月」。
+    if ('IntersectionObserver' in window) {
+      const months = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          entry.target.style.visibility = entry.intersectionRatio >= .99 ? '' : 'hidden';
+        }
+      }, { root: scroller, threshold: .99 });
+      scroller.querySelectorAll('.heat-months span').forEach(label => months.observe(label));
+    }
+
+    const showDate = el => {
+      current.tabIndex = -1;
+      current = el;
+      current.tabIndex = 0;
+      showTip(el);
+    };
+    root.addEventListener('keydown', event => {
+      if (event.target !== current || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Escape') return hideTip();
+      const i = days.indexOf(current);
+      const targets = {
+        Home: 0, End: days.length - 1,
+        ArrowLeft: i - 7, ArrowRight: i + 7,
+        ArrowUp: i % 7 ? i - 1 : i,
+        ArrowDown: i % 7 < 6 ? i + 1 : i
+      };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      const target = days[targets[event.key]];
+      if (!target || target === current) return;
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      target.focus({ preventScroll: true });
+    });
+    root.addEventListener('focusin', event => showDate(event.target));
+    root.addEventListener('focusout', hideTip);
+    root.addEventListener('click', event => {
+      if (event.target.matches('.heat-cell:enabled')) showDate(event.target);
+    });
+    root.addEventListener('pointerover', event => {
+      if (event.pointerType === 'mouse' && event.target.matches('.heat-cell:enabled')) showTip(event.target);
+    });
+    root.addEventListener('pointerout', event => {
+      if (event.pointerType === 'mouse') hideTip();
+    });
+    const reposition = () => {
+      if (tip.hidden) return;
+      const rect = current.getBoundingClientRect();
+      const box = scroller.getBoundingClientRect();
+      if (document.activeElement === current && rect.right > box.left && rect.left < box.right &&
+          rect.top > 48 && rect.bottom <= innerHeight + 1) showTip(current);
+      else hideTip();
+    };
+    // Keep the middle week, even if a wider layout temporarily fits the entire year.
+    let width = innerWidth, left = scroller.scrollLeft, center = 1, browsing = false;
+    scroller.addEventListener('scroll', () => {
+      if (width === innerWidth && left !== scroller.scrollLeft) {
+        left = scroller.scrollLeft;
+        const w = scroller.clientWidth, total = scroller.scrollWidth;
+        center = left + w >= total - 1 ? 1 : left <= 1 ? 0 : (left + w / 2) / total;
+        browsing = true;
+      }
+      reposition();
+    }, { passive: true });
+    window.addEventListener('scroll', () => {
+      if (browsing && width === innerWidth) {
+        const box = scroller.getBoundingClientRect();
+        if (box.top < header.offsetHeight || box.bottom > innerHeight + 1) browsing = false;
+      }
+      reposition();
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      const changed = width !== innerWidth;
+      width = innerWidth;
+      if (document.activeElement === current && !tip.hidden) {
+        current.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      } else if (changed) {
+        scroller.scrollLeft = center * scroller.scrollWidth - scroller.clientWidth / 2;
+        left = scroller.scrollLeft;
+        if (browsing && !document.querySelector('dialog[open]')) {
+          scroller.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      }
+      reposition();
     });
   }
 

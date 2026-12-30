@@ -10,14 +10,23 @@ if theme.post_copyright.enable && page.copyright !== false
         = _p('post.copyright.author') + ": "
       span.post-copyright-info
         a(href=authorHref)= author
-    .post-copyright__type
-      span.post-copyright-meta
-        i.fas.fa-square-arrow-up-right.fa-fw
-        = _p('post.copyright.link') + ": "
-      span.post-copyright-info
-        a(href=url_for(url))= theme.post_copyright.decode ? decodeURI(url) : url
-    .post-copyright__notice
-      span.post-copyright-meta
-        i.fas.fa-circle-exclamation.fa-fw
-        = _p('post.copyright.copyright_notice') + ": "
-      span.post-copyright-info!= info
+        if author === config.author && !page.copyright_author_href && site.pages.findOne({source: 'projects/index.md'})
+          a(href=url_for('/projects/')) 作品
+        - const profile = theme.aside.card_author.button
+        if author === config.author && !page.copyright_author_href && profile.enable && profile.link && profile.text === 'GitHub'
+          a(href=profile.link) GitHub ↗
+    details(open=!!page.copyright_info)
+      summary 原文与转载说明
+        if !page.copyright_info
+          span= theme.post_copyright.license
+      .post-copyright__type
+        span.post-copyright-meta
+          i.fas.fa-square-arrow-up-right.fa-fw
+          = _p('post.copyright.link') + ": "
+        span.post-copyright-info
+          a(href=url_for(url))= theme.post_copyright.decode ? decodeURI(url) : url
+      .post-copyright__notice
+        span.post-copyright-meta
+          i.fas.fa-circle-exclamation.fa-fw
+          = _p('post.copyright.copyright_notice') + ": "
+        span.post-copyright-info!= info

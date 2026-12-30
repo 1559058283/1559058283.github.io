@@ -7,6 +7,5 @@ block content
   else
     include ./includes/mixins/article-sort.pug
     #category
-      .article-sort-title= _p('page.category') + ' - ' + page.category
       +articleSort(page.posts)
       include includes/pagination.pug

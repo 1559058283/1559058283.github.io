@@ -130,6 +130,10 @@ beautify()
         left: 0
         width: 100%
         height: 100%
+  else
+    // Keep the heading id for deep links, skip the empty, disabled self-link.
+    a.headerlink:empty
+      display: none
 
   ol,
   ul
